@@ -411,6 +411,16 @@
     </div>
   </div>
 
+  <div id="direct-cam-overlay" onclick="if(event.target.id==='direct-cam-overlay' || event.target.closest('#dc-instant-box')) { localStorage.setItem('dc_ts', String(Date.now())); document.getElementById('direct-cam-input').click(); }">
+    <button type="button" onclick="event.stopPropagation(); closeDirectCam()" style="position:fixed; top:max(16px, env(safe-area-inset-top)); right:18px; width:44px; height:44px; border-radius:50%; background:rgba(255,255,255,0.2); color:#fff; border:1px solid rgba(255,255,255,0.4); font-size:22px; font-weight:700; display:flex; align-items:center; justify-content:center; cursor:pointer; z-index:1000;">✕</button>
+    <div id="dc-instant-box" style="width:100%; max-width:320px;">
+      <div style="font-size:54px; margin-bottom:16px;">📸</div>
+      <button type="button" class="btn btn-primary btn-hero" style="width:100%; margin-bottom:14px;">タップして撮影</button>
+      <div style="font-size:12px; color:#94a3b8;">画面タップでカメラ起動 / 右上の ✕ で通常画面へ</div>
+    </div>
+    <input type="file" id="direct-cam-input" accept="image/*" capture="environment" style="display:none" onchange="handleDirectCamCapture(this)">
+  </div>
+
   <div id="spot-picker-modal" class="modal-bg" onclick="if(event.target===this) closeSavedSpotsPicker()">
     <div class="modal-sheet" style="height:auto; max-height:75vh;">
       <div class="modal-head">
@@ -2267,9 +2277,14 @@ function importBackup(inp) {
   const dc = !!(await dbGetMeta('directCamMode'));
   renderHome();
   if (dc && !active) {
-    await openStartTrip();
-    const box = document.getElementById('trip-photo-preview');
-    if (box) { box.style.borderColor = '#0f766e'; box.style.background = '#f0fdfa'; }
+    const dcRecent = (Date.now() - Number(localStorage.getItem('dc_ts') || 0)) < 25000;
+    if (!dcRecent) {
+      const ov = document.getElementById('direct-cam-overlay');
+      if (ov) ov.classList.add('open');
+    } else {
+      localStorage.removeItem('dc_ts');
+      await openStartTrip();
+    }
   }
 })();
 </script>
