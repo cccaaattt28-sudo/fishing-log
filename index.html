@@ -730,11 +730,11 @@ async function analyzeLureWithAI() {
     const base64Data = currentPhotoData.aiLure.split(",").at(1);
     const res = await fetch("https://script.google.com/macros/s/AKfycbysXN6G0c2N7G_bHEXpz_sJXeclAzJXccgIsUaWE-m4xOnKYAKg9IqdPKS7Q4dFB0z9/exec", {
       method: "POST",
-      headers: { "Content-Type": "text/plain;charset=utf-8" },
       body: JSON.stringify({ imageBase64: base64Data })
     });
     const text = await res.text();
-    const info = JSON.parse(text);
+    let info;
+    try { info = JSON.parse(text); } catch (pe) { throw new Error("応答異常: " + text.slice(0, 60)); }
     if (info.error) throw new Error(info.error);
     st.textContent = "✨ 判別完了！内容を確認して「このルアーを登録する」を押してください";
     if (info.maker) document.getElementById("new-lure-maker").value = info.maker;
