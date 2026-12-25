@@ -320,7 +320,7 @@
       </div>
       <div style="padding:8px 14px; border-bottom:1px solid var(--border); display:flex; gap:6px;">
         <input type="text" id="alpha-search" placeholder="キーワードで絞り込み..." oninput="renderAlphaList()">
-        <button type="button" id="alpha-add-maker-btn" class="btn btn-primary btn-sm" style="display:none;" onclick="quickAddMakerFromPicker()">＋メーカー追加</button>
+        <button type="button" id="alpha-add-maker-btn" class="btn btn-primary btn-sm" style="display:none;" onclick="quickAddMakerFromPicker()">＋メーカー追加</button><button type="button" id="alpha-add-lure-btn" class="btn btn-primary btn-sm" style="display:none;" onclick="quickAddLureFromPicker()">＋手打ち入力</button>
         <button type="button" id="alpha-add-lure-btn" class="btn btn-primary btn-sm" style="display:none;" onclick="quickAddLureFromPicker()">＋手打ち入力</button>
       </div>
       <div class="picker-body">
@@ -876,7 +876,7 @@ function getKanaGroup(str) {
 async function openAlphaPicker(mode) {
   pickerMode = mode;
   document.getElementById('alpha-search').value = '';
-  document.getElementById('alpha-add-maker-btn').style.display = mode === 'maker' ? 'inline-flex' : 'none';
+  document.getElementById('alpha-add-maker-btn').style.display = mode === 'maker' ? 'inline-flex' : 'none'; document.getElementById('alpha-add-lure-btn').style.display = mode === 'lure' ? 'inline-flex' : 'none';
   document.getElementById('alpha-add-lure-btn').style.display = mode === 'lure' ? 'inline-flex' : 'none';
   document.getElementById('alpha-modal-title').textContent = mode === 'maker' ? 'メーカーを選択（あいうえお順）' : (selectedMaker ? `${selectedMaker} のルアー` : 'マイ登録ルアー');
   document.getElementById('alpha-modal').classList.add('open');
