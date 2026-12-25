@@ -339,7 +339,7 @@
       <div style="padding:14px; overflow-y:auto;">
         <label class="label">ルアー写真（AI自動判別用・任意）</label>
         <div class="photo-box" style="min-height:90px;" onclick="document.getElementById('ai-lure-input').click()">
-          <div id="ai-lure-preview">📷 ルアーを撮影 / 選択（一覧に写真表示・AI判別も可）</div>
+          <div id="ai-lure-preview">📷 ルアーを撮影 / 選択（一覧に写真表示）</div>
         </div>
         <input type="file" id="ai-lure-input" accept="image/*" style="display:none" onchange="handleAiLurePhoto(this)">
         <button type="button" class="btn btn-primary btn-sm" style="width:100%; background:#4f46e5; margin-top:8px;" onclick="analyzeLureWithAI()">✨ 写真からAIで自動入力</button>
@@ -472,7 +472,7 @@
       <div style="padding:14px; overflow-y:auto;">
         <label class="label">ルアー写真（AI自動判別用・任意）</label>
         <div class="photo-box" style="min-height:90px;" onclick="document.getElementById('ai-lure-input').click()">
-          <div id="ai-lure-preview">📷 ルアーを撮影 / 選択（一覧に写真表示・AI判別も可）</div>
+          <div id="ai-lure-preview">📷 ルアーを撮影 / 選択（一覧に写真表示）</div>
         </div>
         <input type="file" id="ai-lure-input" accept="image/*" style="display:none" onchange="handleAiLurePhoto(this)">
         <button type="button" class="btn btn-primary btn-sm" style="width:100%; background:#4f46e5; margin-top:8px;" onclick="analyzeLureWithAI()">✨ 写真からAIで自動入力</button>
@@ -609,7 +609,7 @@
       <div style="padding:14px; overflow-y:auto;">
         <label class="label">ルアー写真（AI自動判別用・任意）</label>
         <div class="photo-box" style="min-height:90px;" onclick="document.getElementById('ai-lure-input').click()">
-          <div id="ai-lure-preview">📷 ルアーを撮影 / 選択（一覧に写真表示・AI判別も可）</div>
+          <div id="ai-lure-preview">📷 ルアーを撮影 / 選択（一覧に写真表示）</div>
         </div>
         <input type="file" id="ai-lure-input" accept="image/*" style="display:none" onchange="handleAiLurePhoto(this)">
         <button type="button" class="btn btn-primary btn-sm" style="width:100%; background:#4f46e5; margin-top:8px;" onclick="analyzeLureWithAI()">✨ 写真からAIで自動入力</button>
@@ -1177,39 +1177,6 @@ function handleAiLurePhoto(input) {
   reader.readAsDataURL(file);
 }
 
-async function analyzeLureWithAI() {
-  if (!currentPhotoData.aiLure) return alert("先に上の枠をタップしてルアーの写真をセットしてください！");
-  const st = document.getElementById("ai-lure-status");
-  st.textContent = "✨ AIがルアー画像を解析中...（数秒かかります）";
-  try {
-    const base64Data = currentPhotoData.aiLure.split(",").at(1);
-    const res = await fetch("https://script.google.com/macros/s/AKfycbysXN6G0c2N7G_bHEXpz_sJXeclAzJXccgIsUaWE-m4xOnKYAKg9IqdPKS7Q4dFB0z9/exec", {
-      method: "POST",
-      body: JSON.stringify({ imageBase64: base64Data })
-    });
-    const text = await res.text();
-    let rawObj;
-    try { rawObj = JSON.parse(text); } catch (pe) { throw new Error("応答異常: " + text.slice(0, 60)); }
-    if (rawObj.error) throw new Error(rawObj.error);
-    const info = Array.isArray(rawObj) ? (rawObj.at(0) || {}) : rawObj;
-    const mk = info.maker || info.brand || info.manufacturer || "";
-    const nm = info.name || info.lure_name || info.model || "";
-    const ct = info.cat || info.category || "";
-    const tp = info.type || info.action || "";
-    if (!mk && !nm) {
-      st.textContent = "⚠ 判別結果が空でした（返答: " + text.slice(0, 80) + "）";
-      return;
-    }
-    st.textContent = "✨ 判別完了！内容を確認して「このルアーを登録する」を押してください";
-    if (mk) document.getElementById("new-lure-maker").value = mk;
-    if (nm) document.getElementById("new-lure-name").value = nm;
-    if (ct) document.getElementById("new-lure-cat").value = ct;
-    if (tp) document.getElementById("new-lure-type").value = tp;
-  } catch (e) {
-    st.textContent = "判別エラー: " + e.message;
-  }
-}
-
 const KANA_ROWS = new Array(
   { label: 'あ', re: /^[あ-おア-オ]/ },
   { label: 'か', re: /^[か-ごカ-ゴ]/ },
@@ -1357,8 +1324,8 @@ async function quickAddLureFromPicker(presetName) {
 
 async function openLureAddModal() {
   currentPhotoData.aiLure = null;
-  document.getElementById('ai-lure-preview').innerHTML = '📷 ルアーを撮影 / 選択（一覧に写真表示・AI判別も可）';
-  document.getElementById('ai-lure-status').textContent = '';
+  document.getElementById('ai-lure-preview').innerHTML = '📷 ルアーを撮影 / 選択（一覧に写真表示）';
+  
   const makers = await dbGetMeta('makers') || new Array();
   document.getElementById('maker-datalist').innerHTML = makers.map(m => `<option value="${m}">`).join('');
   document.getElementById('new-lure-maker').value = '';
