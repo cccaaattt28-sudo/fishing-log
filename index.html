@@ -428,18 +428,18 @@
     <button class="btn btn-secondary btn-sm" style="margin-top:14px;">✕ 閉じる</button>
   </div>
 
-  <div id="direct-cam-overlay" onclick="if(event.target.id==='direct-cam-overlay' || event.target.closest('#dc-instant-box')) sessionStorage.setItem('dc_launched','1'); document.getElementById('direct-cam-input').click()">
+  <div id="direct-cam-overlay" onclick="if(event.target.id==='direct-cam-overlay' || event.target.closest('#dc-instant-box')) localStorage.setItem('dc_ts', String(Date.now())); document.getElementById('direct-cam-input').click()">
     <button type="button" onclick="event.stopPropagation(); closeDirectCam()" style="position:fixed; top:max(16px, env(safe-area-inset-top)); right:18px; width:44px; height:44px; border-radius:50%; background:rgba(255,255,255,0.2); color:#fff; border:1px solid rgba(255,255,255,0.4); font-size:22px; font-weight:700; display:flex; align-items:center; justify-content:center; cursor:pointer; z-index:1000;">✕</button>
     <div id="dc-guide-box">
       <div style="font-size:48px; margin-bottom:12px;">📷</div>
       <h2 style="margin:0 0 8px; font-size:20px;">ダイレクトカメラモード ON</h2>
       <p style="font-size:14px; color:#cbd5e1; margin:0 0 24px;">次回アプリを開いた時から、即カメラ起動画面が立ち上がります。（右上の✕でいつでも通常画面に戻れます）</p>
-      <button type="button" class="btn btn-primary btn-hero" style="width:100%; max-width:320px; margin-bottom:14px;" onclick="sessionStorage.setItem('dc_launched','1'); document.getElementById('direct-cam-input').click()">📸 今すぐカメラを起動して試す</button>
+      <button type="button" class="btn btn-primary btn-hero" style="width:100%; max-width:320px; margin-bottom:14px;" onclick="localStorage.setItem('dc_ts', String(Date.now())); document.getElementById('direct-cam-input').click()">📸 今すぐカメラを起動して試す</button>
       <button type="button" class="btn btn-secondary" style="width:100%; max-width:320px;" onclick="closeDirectCam()">閉じる</button>
     </div>
     <div id="dc-instant-box" style="display:none; width:100%; max-width:320px;">
       <div style="font-size:54px; margin-bottom:16px;">📸</div>
-      <button type="button" class="btn btn-primary btn-hero" style="width:100%; margin-bottom:14px;" onclick="sessionStorage.setItem('dc_launched','1'); document.getElementById('direct-cam-input').click()">タップして撮影</button>
+      <button type="button" class="btn btn-primary btn-hero" style="width:100%; margin-bottom:14px;" onclick="localStorage.setItem('dc_ts', String(Date.now())); document.getElementById('direct-cam-input').click()">タップして撮影</button>
       <div style="font-size:12px; color:#94a3b8;">画面タップでカメラ起動 / 右上の ✕ で通常画面へ</div>
     </div>
     <input type="file" id="direct-cam-input" accept="image/*" capture="environment" style="display:none" onchange="handleDirectCamCapture(this)">
@@ -561,18 +561,18 @@
     <button class="btn btn-secondary btn-sm" style="margin-top:14px;">✕ 閉じる</button>
   </div>
 
-  <div id="direct-cam-overlay" onclick="if(event.target.id==='direct-cam-overlay' || event.target.closest('#dc-instant-box')) sessionStorage.setItem('dc_launched','1'); document.getElementById('direct-cam-input').click()">
+  <div id="direct-cam-overlay" onclick="if(event.target.id==='direct-cam-overlay' || event.target.closest('#dc-instant-box')) localStorage.setItem('dc_ts', String(Date.now())); document.getElementById('direct-cam-input').click()">
     <button type="button" onclick="event.stopPropagation(); closeDirectCam()" style="position:fixed; top:max(16px, env(safe-area-inset-top)); right:18px; width:44px; height:44px; border-radius:50%; background:rgba(255,255,255,0.2); color:#fff; border:1px solid rgba(255,255,255,0.4); font-size:22px; font-weight:700; display:flex; align-items:center; justify-content:center; cursor:pointer; z-index:1000;">✕</button>
     <div id="dc-guide-box">
       <div style="font-size:48px; margin-bottom:12px;">📷</div>
       <h2 style="margin:0 0 8px; font-size:20px;">ダイレクトカメラモード ON</h2>
       <p style="font-size:14px; color:#cbd5e1; margin:0 0 24px;">次回アプリを開いた時から、即カメラ起動画面が立ち上がります。（右上の✕でいつでも通常画面に戻れます）</p>
-      <button type="button" class="btn btn-primary btn-hero" style="width:100%; max-width:320px; margin-bottom:14px;" onclick="sessionStorage.setItem('dc_launched','1'); document.getElementById('direct-cam-input').click()">📸 今すぐカメラを起動して試す</button>
+      <button type="button" class="btn btn-primary btn-hero" style="width:100%; max-width:320px; margin-bottom:14px;" onclick="localStorage.setItem('dc_ts', String(Date.now())); document.getElementById('direct-cam-input').click()">📸 今すぐカメラを起動して試す</button>
       <button type="button" class="btn btn-secondary" style="width:100%; max-width:320px;" onclick="closeDirectCam()">閉じる</button>
     </div>
     <div id="dc-instant-box" style="display:none; width:100%; max-width:320px;">
       <div style="font-size:54px; margin-bottom:16px;">📸</div>
-      <button type="button" class="btn btn-primary btn-hero" style="width:100%; margin-bottom:14px;" onclick="sessionStorage.setItem('dc_launched','1'); document.getElementById('direct-cam-input').click()">タップして撮影</button>
+      <button type="button" class="btn btn-primary btn-hero" style="width:100%; margin-bottom:14px;" onclick="localStorage.setItem('dc_ts', String(Date.now())); document.getElementById('direct-cam-input').click()">タップして撮影</button>
       <div style="font-size:12px; color:#94a3b8;">画面タップでカメラ起動 / 右上の ✕ で通常画面へ</div>
     </div>
     <input type="file" id="direct-cam-input" accept="image/*" capture="environment" style="display:none" onchange="handleDirectCamCapture(this)">
@@ -694,18 +694,18 @@
     <button class="btn btn-secondary btn-sm" style="margin-top:14px;">✕ 閉じる</button>
   </div>
 
-  <div id="direct-cam-overlay" onclick="if(event.target.id==='direct-cam-overlay' || event.target.closest('#dc-instant-box')) sessionStorage.setItem('dc_launched','1'); document.getElementById('direct-cam-input').click()">
+  <div id="direct-cam-overlay" onclick="if(event.target.id==='direct-cam-overlay' || event.target.closest('#dc-instant-box')) localStorage.setItem('dc_ts', String(Date.now())); document.getElementById('direct-cam-input').click()">
     <button type="button" onclick="event.stopPropagation(); closeDirectCam()" style="position:fixed; top:max(16px, env(safe-area-inset-top)); right:18px; width:44px; height:44px; border-radius:50%; background:rgba(255,255,255,0.2); color:#fff; border:1px solid rgba(255,255,255,0.4); font-size:22px; font-weight:700; display:flex; align-items:center; justify-content:center; cursor:pointer; z-index:1000;">✕</button>
     <div id="dc-guide-box">
       <div style="font-size:48px; margin-bottom:12px;">📷</div>
       <h2 style="margin:0 0 8px; font-size:20px;">ダイレクトカメラモード ON</h2>
       <p style="font-size:14px; color:#cbd5e1; margin:0 0 24px;">次回アプリを開いた時から、即カメラ起動画面が立ち上がります。（右上の✕でいつでも通常画面に戻れます）</p>
-      <button type="button" class="btn btn-primary btn-hero" style="width:100%; max-width:320px; margin-bottom:14px;" onclick="sessionStorage.setItem('dc_launched','1'); document.getElementById('direct-cam-input').click()">📸 今すぐカメラを起動して試す</button>
+      <button type="button" class="btn btn-primary btn-hero" style="width:100%; max-width:320px; margin-bottom:14px;" onclick="localStorage.setItem('dc_ts', String(Date.now())); document.getElementById('direct-cam-input').click()">📸 今すぐカメラを起動して試す</button>
       <button type="button" class="btn btn-secondary" style="width:100%; max-width:320px;" onclick="closeDirectCam()">閉じる</button>
     </div>
     <div id="dc-instant-box" style="display:none; width:100%; max-width:320px;">
       <div style="font-size:54px; margin-bottom:16px;">📸</div>
-      <button type="button" class="btn btn-primary btn-hero" style="width:100%; margin-bottom:14px;" onclick="sessionStorage.setItem('dc_launched','1'); document.getElementById('direct-cam-input').click()">タップして撮影</button>
+      <button type="button" class="btn btn-primary btn-hero" style="width:100%; margin-bottom:14px;" onclick="localStorage.setItem('dc_ts', String(Date.now())); document.getElementById('direct-cam-input').click()">タップして撮影</button>
       <div style="font-size:12px; color:#94a3b8;">画面タップでカメラ起動 / 右上の ✕ で通常画面へ</div>
     </div>
     <input type="file" id="direct-cam-input" accept="image/*" capture="environment" style="display:none" onchange="handleDirectCamCapture(this)">
@@ -833,12 +833,12 @@
       <div style="font-size:48px; margin-bottom:12px;">📷</div>
       <h2 style="margin:0 0 8px; font-size:20px;">ダイレクトカメラモード ON</h2>
       <p style="font-size:14px; color:#cbd5e1; margin:0 0 24px;">次回アプリを開いた時から、確認なしで即カメラが立ち上がります。（右上の✕でいつでも通常画面に戻れます）</p>
-      <button type="button" class="btn btn-primary btn-hero" style="width:100%; max-width:320px; margin-bottom:14px;" onclick="sessionStorage.setItem('dc_launched','1'); document.getElementById('direct-cam-input').click()">📸 今すぐカメラを起動して試す</button>
+      <button type="button" class="btn btn-primary btn-hero" style="width:100%; max-width:320px; margin-bottom:14px;" onclick="localStorage.setItem('dc_ts', String(Date.now())); document.getElementById('direct-cam-input').click()">📸 今すぐカメラを起動して試す</button>
       <button type="button" class="btn btn-secondary" style="width:100%; max-width:320px;" onclick="closeDirectCam()">閉じる</button>
     </div>
     <div id="dc-instant-box" style="display:none; width:100%; max-width:320px;">
       <div style="font-size:54px; margin-bottom:16px;">📸</div>
-      <button type="button" class="btn btn-primary btn-hero" style="width:100%; margin-bottom:14px;" onclick="sessionStorage.setItem('dc_launched','1'); document.getElementById('direct-cam-input').click()">タップして撮影</button>
+      <button type="button" class="btn btn-primary btn-hero" style="width:100%; margin-bottom:14px;" onclick="localStorage.setItem('dc_ts', String(Date.now())); document.getElementById('direct-cam-input').click()">タップして撮影</button>
       <div style="font-size:12px; color:#94a3b8;">右上の ✕ を押すと通常画面に戻ります</div>
     </div>
     <input type="file" id="direct-cam-input" accept="image/*" capture="environment" style="display:none" onchange="handleDirectCamCapture(this)">
@@ -1110,13 +1110,13 @@ async function handleImageUpload(input, type) {
 }
 
 function closeDirectCam() {
-  sessionStorage.setItem("dc_launched", "1");
+  localStorage.setItem("dc_ts", String(Date.now()));
   const ov = document.getElementById("direct-cam-overlay");
   if (ov) { ov.classList.remove("open"); ov.style.display = ""; }
 }
 
 async function handleDirectCamCapture(input) {
-  sessionStorage.setItem('dc_launched', '1');
+  localStorage.setItem('dc_ts', String(Date.now()));
   const ov = document.getElementById("direct-cam-overlay");
   if (ov) { ov.classList.remove("open"); ov.style.display = "none"; }
   await openStartTrip();
@@ -1803,7 +1803,7 @@ async function toggleDirectCamSetting() {
   await dbPut('meta', { key: 'directCamMode', value: next });
   await renderSettings();
   if (next) {
-    sessionStorage.removeItem('dc_launched'); document.getElementById('direct-cam-overlay').style.display = ''; document.getElementById('dc-guide-box').style.display = 'block';
+    localStorage.removeItem('dc_ts'); document.getElementById('direct-cam-overlay').style.display = ''; document.getElementById('dc-guide-box').style.display = 'block';
     document.getElementById('dc-instant-box').style.display = 'none';
     document.getElementById('direct-cam-overlay').classList.add('open');
   }
@@ -1876,11 +1876,12 @@ function importBackup(inp) {
   const active = trips.find(t => !t.endedAt);
   const dc = !!(await dbGetMeta('directCamMode'));
   renderHome();
-  if (dc && !active && !sessionStorage.getItem('dc_launched')) {
+  const dcRecent = (Date.now() - Number(localStorage.getItem('dc_ts') || 0)) < 30000;
+  if (dc && !active && !dcRecent) {
     document.getElementById('dc-guide-box').style.display = 'none';
     document.getElementById('dc-instant-box').style.display = 'block';
     document.getElementById('direct-cam-overlay').classList.add('open');
-    try { sessionStorage.setItem('dc_launched','1'); document.getElementById('direct-cam-input').click(); } catch (e) {}
+    try { localStorage.setItem('dc_ts', String(Date.now())); document.getElementById('direct-cam-input').click(); } catch (e) {}
   }
 })();
 </script>
