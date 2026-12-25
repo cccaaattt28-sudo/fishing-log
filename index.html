@@ -1105,14 +1105,23 @@ async function analyzeLureWithAI() {
       body: JSON.stringify({ imageBase64: base64Data })
     });
     const text = await res.text();
-    let info;
-    try { info = JSON.parse(text); } catch (pe) { throw new Error("応答異常: " + text.slice(0, 60)); }
-    if (info.error) throw new Error(info.error);
+    let rawObj;
+    try { rawObj = JSON.parse(text); } catch (pe) { throw new Error("応答異常: " + text.slice(0, 60)); }
+    if (rawObj.error) throw new Error(rawObj.error);
+    const info = Array.isArray(rawObj) ? (rawObj[0] || {}) : rawObj;
+    const mk = info.maker || info.brand || info.manufacturer || "";
+    const nm = info.name || info.lure_name || info.model || "";
+    const ct = info.cat || info.category || "";
+    const tp = info.type || info.action || "";
+    if (!mk && !nm) {
+      st.textContent = "⚠ 判別結果が空でした（返答: " + text.slice(0, 80) + "）";
+      return;
+    }
     st.textContent = "✨ 判別完了！内容を確認して「このルアーを登録する」を押してください";
-    if (info.maker) document.getElementById("new-lure-maker").value = info.maker;
-    if (info.name) document.getElementById("new-lure-name").value = info.name;
-    if (info.cat) document.getElementById("new-lure-cat").value = info.cat;
-    if (info.type) document.getElementById("new-lure-type").value = info.type;
+    if (mk) document.getElementById("new-lure-maker").value = mk;
+    if (nm) document.getElementById("new-lure-name").value = nm;
+    if (ct) document.getElementById("new-lure-cat").value = ct;
+    if (tp) document.getElementById("new-lure-type").value = tp;
   } catch (e) {
     st.textContent = "判別エラー: " + e.message;
   }
