@@ -342,7 +342,7 @@
           <div id="ai-lure-preview">📷 ルアーを撮影 / 選択（一覧に写真表示）</div>
         </div>
         <input type="file" id="ai-lure-input" accept="image/*" style="display:none" onchange="handleAiLurePhoto(this)">
-        <button type="button" class="btn btn-primary btn-sm" style="width:100%; background:#4f46e5; margin-top:8px;" onclick="analyzeLureWithAI()">✨ 写真からAIで自動入力</button>
+        
         <span id="ai-lure-status" style="font-size:12px; color:var(--muted); display:block; margin-top:4px;"></span>
 
         <label class="label">メーカー名（選択または新規入力）</label>
@@ -475,7 +475,7 @@
           <div id="ai-lure-preview">📷 ルアーを撮影 / 選択（一覧に写真表示）</div>
         </div>
         <input type="file" id="ai-lure-input" accept="image/*" style="display:none" onchange="handleAiLurePhoto(this)">
-        <button type="button" class="btn btn-primary btn-sm" style="width:100%; background:#4f46e5; margin-top:8px;" onclick="analyzeLureWithAI()">✨ 写真からAIで自動入力</button>
+        
         <span id="ai-lure-status" style="font-size:12px; color:var(--muted); display:block; margin-top:4px;"></span>
 
         <label class="label">メーカー名（選択または新規入力）</label>
@@ -561,23 +561,19 @@
     <button class="btn btn-secondary btn-sm" style="margin-top:14px;">✕ 閉じる</button>
   </div>
 
-  <div id="direct-cam-overlay" style="background:#000; padding:0;">
-    <button type="button" onclick="closeDirectCam()" style="position:fixed; top:max(16px, env(safe-area-inset-top)); right:18px; width:44px; height:44px; border-radius:50%; background:rgba(0,0,0,0.55); color:#fff; border:1.5px solid rgba(255,255,255,0.6); font-size:22px; font-weight:700; display:flex; align-items:center; justify-content:center; cursor:pointer; z-index:1002;">✕</button>
-    <div id="dc-guide-box" style="padding:24px; max-width:340px; z-index:1001;">
+  <div id="direct-cam-overlay" onclick="if(event.target.id==='direct-cam-overlay' || event.target.closest('#dc-instant-box')) document.getElementById('direct-cam-input').click()">
+    <button type="button" onclick="event.stopPropagation(); closeDirectCam()" style="position:fixed; top:max(16px, env(safe-area-inset-top)); right:18px; width:44px; height:44px; border-radius:50%; background:rgba(255,255,255,0.2); color:#fff; border:1px solid rgba(255,255,255,0.4); font-size:22px; font-weight:700; display:flex; align-items:center; justify-content:center; cursor:pointer; z-index:1000;">✕</button>
+    <div id="dc-guide-box">
       <div style="font-size:48px; margin-bottom:12px;">📷</div>
       <h2 style="margin:0 0 8px; font-size:20px;">ダイレクトカメラモード ON</h2>
-      <p style="font-size:14px; color:#cbd5e1; margin:0 0 24px;">次回アプリを開いた時から、確認なしで即カメラ画面が立ち上がります。（右上の✕でいつでも通常画面に戻れます）</p>
-      <button type="button" class="btn btn-primary btn-hero" style="width:100%; margin-bottom:12px;" onclick="startLiveCamera()">📸 今すぐカメラを起動して試す</button>
-      <button type="button" class="btn btn-secondary" style="width:100%;" onclick="closeDirectCam()">閉じる</button>
+      <p style="font-size:14px; color:#cbd5e1; margin:0 0 24px;">次回アプリを開いた時から、即カメラ起動画面が立ち上がります。（右上の✕でいつでも通常画面に戻れます）</p>
+      <button type="button" class="btn btn-primary btn-hero" style="width:100%; max-width:320px; margin-bottom:14px;" onclick="document.getElementById('direct-cam-input').click()">📸 今すぐカメラを起動して試す</button>
+      <button type="button" class="btn btn-secondary" style="width:100%; max-width:320px;" onclick="closeDirectCam()">閉じる</button>
     </div>
-    <div id="dc-live-box" style="display:none; position:relative; width:100%; height:100%; overflow:hidden;">
-      <video id="dc-video" autoplay playsinline muted style="width:100%; height:100%; object-fit:cover;"></video>
-      <div style="position:fixed; bottom:max(32px, env(safe-area-inset-bottom)); left:0; right:0; display:flex; flex-direction:column; align-items:center; gap:10px; z-index:1001;">
-        <button type="button" onclick="snapLiveCamera()" aria-label="撮影" style="width:74px; height:74px; border-radius:50%; background:#fff; border:5px solid rgba(255,255,255,0.45); box-shadow:0 4px 16px rgba(0,0,0,0.5); cursor:pointer;"></button>
-        <div id="dc-cam-fallback" style="display:none;">
-          <button type="button" class="btn btn-primary" onclick="document.getElementById('direct-cam-input').click()">📸 標準カメラを開く</button>
-        </div>
-      </div>
+    <div id="dc-instant-box" style="display:none; width:100%; max-width:320px;">
+      <div style="font-size:54px; margin-bottom:16px;">📸</div>
+      <button type="button" class="btn btn-primary btn-hero" style="width:100%; margin-bottom:14px;" onclick="document.getElementById('direct-cam-input').click()">タップして撮影</button>
+      <div style="font-size:12px; color:#94a3b8;">画面タップでカメラ起動 / 右上の ✕ で通常画面へ</div>
     </div>
     <input type="file" id="direct-cam-input" accept="image/*" capture="environment" style="display:none" onchange="handleDirectCamCapture(this)">
   </div>
@@ -612,7 +608,140 @@
           <div id="ai-lure-preview">📷 ルアーを撮影 / 選択（一覧に写真表示）</div>
         </div>
         <input type="file" id="ai-lure-input" accept="image/*" style="display:none" onchange="handleAiLurePhoto(this)">
-        <button type="button" class="btn btn-primary btn-sm" style="width:100%; background:#4f46e5; margin-top:8px;" onclick="analyzeLureWithAI()">✨ 写真からAIで自動入力</button>
+        
+        <span id="ai-lure-status" style="font-size:12px; color:var(--muted); display:block; margin-top:4px;"></span>
+
+        <label class="label">メーカー名（選択または新規入力）</label>
+        <input type="text" id="new-lure-maker" list="maker-datalist" placeholder="例: ボトムアップ">
+        <datalist id="maker-datalist"></datalist>
+        <label class="label">ルアー名称</label>
+        <input type="text" id="new-lure-name" placeholder="例: ビーブル">
+        <label class="label">種類（選択式）</label>
+        <select id="new-lure-cat">
+          <option value="">未選択</option>
+          <option value="ミノー">ミノー</option>
+          <option value="シャッド">シャッド</option>
+          <option value="クランクベイト">クランクベイト</option>
+          <option value="バイブレーション">バイブレーション</option>
+          <option value="メタルバイブ">メタルバイブ</option>
+          <option value="スピナーベイト">スピナーベイト</option>
+          <option value="チャターベイト">チャターベイト</option>
+          <option value="トップウォーター">トップウォーター</option>
+          <option value="ビッグベイト">ビッグベイト</option>
+          <option value="ワーム">ワーム</option>
+          <option value="ラバージグ">ラバージグ</option>
+          <option value="メタルジグ">メタルジグ</option>
+          <option value="スプーン">スプーン</option>
+          <option value="その他">その他</option>
+        </select>
+        <div class="grid-2">
+          <div>
+            <label class="label">タイプ（選択式）</label>
+            <select id="new-lure-type">
+              <option value="">なし・未選択</option>
+              <option value="フローティング">フローティング</option>
+              <option value="サスペンド">サスペンド</option>
+              <option value="シンキング">シンキング</option>
+              <option value="スローシンキング">スローシンキング</option>
+              <option value="高比重">高比重</option>
+            </select>
+          </div>
+          <div>
+            <label class="label">重さ・サイズ（選択式）</label>
+            <select id="new-lure-weight">
+              <option value="">未選択</option>
+              <option value="1/32oz (0.9g)">1/32oz (0.9g)</option>
+              <option value="1/16oz (1.8g)">1/16oz (1.8g)</option>
+              <option value="3/32oz (2.7g)">3/32oz (2.7g)</option>
+              <option value="1/8oz (3.5g)">1/8oz (3.5g)</option>
+              <option value="3/16oz (5.3g)">3/16oz (5.3g)</option>
+              <option value="1/4oz (7g)">1/4oz (7g)</option>
+              <option value="5/16oz (9g)">5/16oz (9g)</option>
+              <option value="3/8oz (10.5g)">3/8oz (10.5g)</option>
+              <option value="1/2oz (14g)">1/2oz (14g)</option>
+              <option value="5/8oz (18g)">5/8oz (18g)</option>
+              <option value="3/4oz (21g)">3/4oz (21g)</option>
+              <option value="1oz (28g)">1oz (28g)</option>
+              <option value="1.5oz (42g)">1.5oz (42g)</option>
+              <option value="2oz (56g)">2oz (56g)</option>
+              <option value="2inch">2inch</option>
+              <option value="3inch">3inch</option>
+              <option value="3.5inch">3.5inch</option>
+              <option value="4inch">4inch</option>
+              <option value="4.5inch">4.5inch</option>
+              <option value="5inch">5inch</option>
+              <option value="6inch">6inch</option>
+            </select>
+          </div>
+        </div>
+        <button class="btn btn-primary" style="margin-top:16px;" onclick="saveNewLure()">このルアーを登録する</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="spot-picker-modal" class="modal-bg" onclick="if(event.target===this) closeSavedSpotsPicker()">
+    <div class="modal-sheet" style="height:auto; max-height:75vh;">
+      <div class="modal-head">
+        <strong>過去の釣行地点から選択</strong>
+        <button class="btn btn-secondary btn-sm" onclick="closeSavedSpotsPicker()">閉じる</button>
+      </div>
+      <div id="spot-picker-list" style="padding:8px 14px 24px; overflow-y:auto;"></div>
+    </div>
+  </div>
+
+  <div id="photo-zoom-modal" onclick="closePhotoZoom()">
+    <img id="photo-zoom-img" src="">
+    <button class="btn btn-secondary btn-sm" style="margin-top:14px;">✕ 閉じる</button>
+  </div>
+
+  <div id="direct-cam-overlay" onclick="if(event.target.id==='direct-cam-overlay' || event.target.closest('#dc-instant-box')) document.getElementById('direct-cam-input').click()">
+    <button type="button" onclick="event.stopPropagation(); closeDirectCam()" style="position:fixed; top:max(16px, env(safe-area-inset-top)); right:18px; width:44px; height:44px; border-radius:50%; background:rgba(255,255,255,0.2); color:#fff; border:1px solid rgba(255,255,255,0.4); font-size:22px; font-weight:700; display:flex; align-items:center; justify-content:center; cursor:pointer; z-index:1000;">✕</button>
+    <div id="dc-guide-box">
+      <div style="font-size:48px; margin-bottom:12px;">📷</div>
+      <h2 style="margin:0 0 8px; font-size:20px;">ダイレクトカメラモード ON</h2>
+      <p style="font-size:14px; color:#cbd5e1; margin:0 0 24px;">次回アプリを開いた時から、即カメラ起動画面が立ち上がります。（右上の✕でいつでも通常画面に戻れます）</p>
+      <button type="button" class="btn btn-primary btn-hero" style="width:100%; max-width:320px; margin-bottom:14px;" onclick="document.getElementById('direct-cam-input').click()">📸 今すぐカメラを起動して試す</button>
+      <button type="button" class="btn btn-secondary" style="width:100%; max-width:320px;" onclick="closeDirectCam()">閉じる</button>
+    </div>
+    <div id="dc-instant-box" style="display:none; width:100%; max-width:320px;">
+      <div style="font-size:54px; margin-bottom:16px;">📸</div>
+      <button type="button" class="btn btn-primary btn-hero" style="width:100%; margin-bottom:14px;" onclick="document.getElementById('direct-cam-input').click()">タップして撮影</button>
+      <div style="font-size:12px; color:#94a3b8;">画面タップでカメラ起動 / 右上の ✕ で通常画面へ</div>
+    </div>
+    <input type="file" id="direct-cam-input" accept="image/*" capture="environment" style="display:none" onchange="handleDirectCamCapture(this)">
+  </div>
+
+  <div id="alpha-modal" class="modal-bg" onclick="if(event.target===this) closeAlphaPicker()">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <strong id="alpha-modal-title">選択</strong>
+        <button class="btn btn-secondary btn-sm" onclick="closeAlphaPicker()">閉じる</button>
+      </div>
+      <div style="padding:8px 14px; border-bottom:1px solid var(--border); display:flex; gap:6px;">
+        <input type="text" id="alpha-search" placeholder="キーワードで絞り込み..." oninput="renderAlphaList()">
+        <button type="button" id="alpha-add-maker-btn" class="btn btn-primary btn-sm" style="display:none;" onclick="quickAddMakerFromPicker()">＋メーカー追加</button><button type="button" id="alpha-add-lure-btn" class="btn btn-primary btn-sm" style="display:none;" onclick="quickAddLureFromPicker()">＋手打ち入力</button>
+        <button type="button" id="alpha-add-lure-btn" class="btn btn-primary btn-sm" style="display:none;" onclick="quickAddLureFromPicker()">＋手打ち入力</button>
+      </div>
+      <div class="picker-body">
+        <div class="picker-list" id="alpha-list"></div>
+        <div class="alpha-bar" id="alpha-bar"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="lure-add-modal" class="modal-bg" onclick="if(event.target===this) closeLureAddModal()">
+    <div class="modal-sheet" style="height:auto; max-height:90vh;">
+      <div class="modal-head">
+        <strong>新しいルアーを登録</strong>
+        <button class="btn btn-secondary btn-sm" onclick="closeLureAddModal()">閉じる</button>
+      </div>
+      <div style="padding:14px; overflow-y:auto;">
+        <label class="label">ルアー写真（AI自動判別用・任意）</label>
+        <div class="photo-box" style="min-height:90px;" onclick="document.getElementById('ai-lure-input').click()">
+          <div id="ai-lure-preview">📷 ルアーを撮影 / 選択（一覧に写真表示）</div>
+        </div>
+        <input type="file" id="ai-lure-input" accept="image/*" style="display:none" onchange="handleAiLurePhoto(this)">
+        
         <span id="ai-lure-status" style="font-size:12px; color:var(--muted); display:block; margin-top:4px;"></span>
 
         <label class="label">メーカー名（選択または新規入力）</label>
