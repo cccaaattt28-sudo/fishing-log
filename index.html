@@ -321,6 +321,7 @@
       <div style="padding:8px 14px; border-bottom:1px solid var(--border); display:flex; gap:6px;">
         <input type="text" id="alpha-search" placeholder="キーワードで絞り込み..." oninput="renderAlphaList()">
         <button type="button" id="alpha-add-maker-btn" class="btn btn-primary btn-sm" style="display:none;" onclick="quickAddMakerFromPicker()">＋メーカー追加</button>
+        <button type="button" id="alpha-add-lure-btn" class="btn btn-primary btn-sm" style="display:none;" onclick="quickAddLureFromPicker()">＋手打ち入力</button>
       </div>
       <div class="picker-body">
         <div class="picker-list" id="alpha-list"></div>
@@ -876,6 +877,7 @@ async function openAlphaPicker(mode) {
   pickerMode = mode;
   document.getElementById('alpha-search').value = '';
   document.getElementById('alpha-add-maker-btn').style.display = mode === 'maker' ? 'inline-flex' : 'none';
+  document.getElementById('alpha-add-lure-btn').style.display = mode === 'lure' ? 'inline-flex' : 'none';
   document.getElementById('alpha-modal-title').textContent = mode === 'maker' ? 'メーカーを選択（あいうえお順）' : (selectedMaker ? `${selectedMaker} のルアー` : 'マイ登録ルアー');
   document.getElementById('alpha-modal').classList.add('open');
   await renderAlphaList();
@@ -914,7 +916,13 @@ async function renderAlphaList() {
     html += `<div class="picker-item" onclick="selectMaker('')"><strong>すべてのメーカーを表示</strong></div>`;
   } else {
     html += `<div class="picker-item" onclick="selectLure(null)"><span style="color:var(--muted);">選択解除（未選択にする）</span></div>`;
-    if (items.length === 0) html += `<div style="padding:16px;font-size:13px;color:var(--muted);text-align:center;">登録ルアーがありません。「タックル」＞「ルアー」から追加してください。</div>`;
+    const rawQ = document.getElementById('alpha-search').value.trim();
+    const safeQ = rawQ.replace(/'/g, "\\'");
+    if (rawQ) {
+      html += `<div class="picker-item" style="background:#f0fdfa;" onclick="quickAddLureFromPicker('${safeQ}')"><strong style="color:var(--primary);">＋「${rawQ}」を手打ちで入力・登録する</strong><span>▶</span></div>`;
+    } else if (items.length === 0) {
+      html += `<div class="picker-item" style="background:#f0fdfa;" onclick="quickAddLureFromPicker('')"><strong style="color:var(--primary);">＋ ルアー名を手打ちで入力する</strong><span>▶</span></div>`;
+    }
   }
 
   const groups = {};
@@ -970,6 +978,23 @@ async function selectLure(id) {
     document.getElementById('selected-lure-label').textContent = new Array(l.maker, l.name, l.cat, l.type, l.weight).filter(Boolean).join(' ');
   }
   closeAlphaPicker();
+}
+
+async function quickAddLureFromPicker(presetName) {
+  const maker = selectedMaker || prompt('メーカー名を入力してください（空欄でも可）') || '';
+  const name = presetName || prompt('ルアー名称を手打ちで入力してください');
+  if (!name || !name.trim()) return;
+  const cleanMaker = maker.trim();
+  const cleanName = name.trim();
+  if (cleanMaker) {
+    const makers = await dbGetMeta('makers') || new Array();
+    if (!makers.includes(cleanMaker)) { makers.push(cleanMaker); await dbPut('meta', { key: 'makers', value: makers }); }
+  }
+  const lures = await dbGetMeta('lures') || new Array();
+  const newItem = { id: 'lure_' + Date.now(), maker: cleanMaker, name: cleanName, cat: '', type: '', weight: '' };
+  lures.push(newItem);
+  await dbPut('meta', { key: 'lures', value: lures });
+  await selectLure(newItem.id);
 }
 
 async function openLureAddModal() {
