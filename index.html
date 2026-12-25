@@ -1108,7 +1108,7 @@ async function analyzeLureWithAI() {
     let rawObj;
     try { rawObj = JSON.parse(text); } catch (pe) { throw new Error("応答異常: " + text.slice(0, 60)); }
     if (rawObj.error) throw new Error(rawObj.error);
-    const info = Array.isArray(rawObj) ? (rawObj[0] || {}) : rawObj;
+    const info = Array.isArray(rawObj) ? (rawObj.at(0) || {}) : rawObj;
     const mk = info.maker || info.brand || info.manufacturer || "";
     const nm = info.name || info.lure_name || info.model || "";
     const ct = info.cat || info.category || "";
