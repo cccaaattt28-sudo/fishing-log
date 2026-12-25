@@ -1,0 +1,1247 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>釣りログ</title>
+<script src="https://jsdelivr.net"></script>
+<style>
+  :root {
+    --primary: #0f766e; --bg: #f8fafc; --card: #ffffff; --text: #0f172a;
+    --muted: #64748b; --border: #e2e8f0; --blue: #2563eb; --blue-bg: #dbeafe;
+    --green: #16a34a; --green-bg: #dcfce7; --danger: #dc2626; --holiday: #e11d48;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif;
+    background: #e2e8f0; color: var(--text); display: flex; justify-content: center;
+  }
+  #app {
+    display: block; width: 100%; max-width: 480px; min-height: 100vh;
+    background: var(--bg); position: relative; padding-bottom: 160px; overflow-x: hidden;
+  }
+  header {
+    background: var(--card); padding: 14px 16px; border-bottom: 1px solid var(--border);
+    position: sticky; top: 0; z-index: 10; display: flex; justify-content: space-between; align-items: center;
+  }
+  header h1 { margin: 0; font-size: 18px; font-weight: 700; }
+  .screen { display: none; padding: 16px; width: 100%; }
+  .screen.active { display: block; }
+  .card {
+    display: block; width: 100%; background: var(--card); border-radius: 12px;
+    padding: 14px; margin-bottom: 12px; border: 1px solid var(--border);
+  }
+  .label { display: block; font-size: 13px; font-weight: 600; color: var(--muted); margin: 12px 0 6px; }
+  .label:first-child { margin-top: 0; }
+  input, select, textarea {
+    width: 100%; min-height: 44px; padding: 10px 12px; border: 1px solid var(--border);
+    border-radius: 8px; font-size: 16px; background: #fff; color: var(--text);
+  }
+  textarea { min-height: 70px; resize: vertical; }
+  .btn {
+    width: 100%; min-height: 48px; border: none; border-radius: 10px; font-size: 16px;
+    font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px;
+  }
+  .btn-hero {
+    min-height: 68px; font-size: 19px; border-radius: 14px;
+    box-shadow: 0 6px 16px rgba(15, 118, 110, 0.28);
+  }
+  .btn-primary { background: var(--primary); color: #fff; }
+  .btn-secondary { background: #e2e8f0; color: var(--text); }
+  .btn-danger { background: #fee2e2; color: var(--danger); }
+  .btn-sm { min-height: 34px; padding: 4px 10px; font-size: 12px; width: auto; white-space: nowrap; border-radius: 8px; }
+  .fixed-action {
+    position: fixed; bottom: 64px; left: 50%; transform: translateX(-50%);
+    width: 100%; max-width: 480px; padding: 10px 16px; background: rgba(248,250,252,0.95);
+    border-top: 1px solid var(--border); z-index: 20; display: flex; flex-direction: column; gap: 8px;
+  }
+  nav {
+    position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
+    width: 100%; max-width: 480px; height: 64px; background: var(--card);
+    border-top: 1px solid var(--border); display: grid; grid-template-columns: repeat(5, 1fr); z-index: 30;
+  }
+  nav button {
+    background: none; border: none; display: flex; flex-direction: column; align-items: center;
+    justify-content: center; font-size: 10px; color: var(--muted); gap: 3px; cursor: pointer; padding: 0;
+  }
+  nav button.active { color: var(--primary); font-weight: 700; }
+  nav button span.icon { font-size: 19px; }
+  .photo-box {
+    border: 2px dashed #cbd5e1; border-radius: 10px; min-height: 120px; display: flex;
+    flex-direction: column; align-items: center; justify-content: center; cursor: pointer;
+    overflow: hidden; background: #f1f5f9; text-align: center; padding: 8px;
+  }
+  .photo-box img { width: 100%; height: 140px; object-fit: cover; border-radius: 8px; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .cal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; }
+  .cal-dow { font-size: 12px; color: var(--muted); padding-bottom: 4px; font-weight: 600; }
+  .cal-dow.sun { color: var(--holiday); }
+  .cal-dow.sat { color: var(--blue); }
+  .cal-cell {
+    min-height: 52px; border-radius: 8px; background: var(--card); border: 1px solid var(--border);
+    display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
+    cursor: pointer; font-size: 14px; padding: 4px 2px; position: relative;
+  }
+  .cal-cell.empty { background: transparent; border: none; cursor: default; }
+  .cal-cell.today { border: 2.5px solid #f59e0b !important; background: #fffbeb; font-weight: 800; }
+  .cal-cell.skunk { background: var(--blue-bg); border-color: #93c5fd; color: var(--blue); font-weight: 700; }
+  .cal-cell.caught { background: var(--green-bg); border-color: #86efac; color: var(--green); font-weight: 700; }
+  .cal-cell.holiday .day-num { color: var(--holiday); font-weight: 700; }
+  .hol-name { font-size: 8px; color: var(--holiday); line-height: 1.1; max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .badge { font-size: 9px; padding: 1px 4px; border-radius: 99px; margin-top: 2px; }
+  .badge-skunk { background: var(--blue); color: #fff; }
+  .badge-caught { background: var(--green); color: #fff; }
+  .sub-tabs { display: flex; gap: 4px; margin-bottom: 12px; }
+  .sub-tab { flex: 1; min-height: 38px; border: 1px solid var(--border); background: var(--card); border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer; padding: 0 4px; }
+  .sub-tab.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+  .row-between { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; background: #e2e8f0; padding: 6px 10px; border-radius: 99px; font-size: 13px; margin: 3px; }
+  .chip button { border: none; background: none; color: var(--danger); font-weight: bold; cursor: pointer; font-size: 15px; }
+  .thumb { width: 60px; height: 60px; border-radius: 8px; object-fit: cover; background: #e2e8f0; flex-shrink: 0; cursor: zoom-in; }
+  #map-container { display: none; margin-top: 8px; border-radius: 8px; overflow: hidden; border: 1px solid var(--border); }
+  #map-iframe { width: 100%; height: 200px; border: 0; display: block; }
+  #global-map { width: 100%; height: 66vh; border-radius: 12px; border: 1px solid var(--border); z-index: 1; }
+  .modal-bg { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.55); z-index: 50; justify-content: center; align-items: flex-end; }
+  .modal-bg.open { display: flex; }
+  .modal-sheet { width: 100%; max-width: 480px; height: 82vh; background: var(--card); border-radius: 16px 16px 0 0; display: flex; flex-direction: column; overflow: hidden; }
+  .modal-head { padding: 12px 16px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+  .picker-body { flex: 1; display: flex; overflow: hidden; position: relative; }
+  .picker-list { flex: 1; overflow-y: auto; padding: 8px 34px 40px 14px; }
+  .picker-group-title { font-size: 12px; font-weight: 700; color: var(--primary); background: #f1f5f9; padding: 4px 8px; border-radius: 4px; margin: 8px 0 4px; position: sticky; top: 0; }
+  .picker-item { padding: 12px 8px; border-bottom: 1px solid var(--border); cursor: pointer; display: flex; justify-content: space-between; align-items: center; }
+  .alpha-bar { position: absolute; right: 4px; top: 8px; bottom: 8px; width: 24px; display: flex; flex-direction: column; justify-content: space-around; align-items: center; background: rgba(241,245,249,0.9); border-radius: 12px; padding: 4px 0; z-index: 5; }
+  .alpha-bar button { border: none; background: none; font-size: 11px; font-weight: 700; color: var(--primary); padding: 2px; cursor: pointer; width: 100%; }
+  #photo-zoom-modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.92); z-index: 100; justify-content: center; align-items: center; flex-direction: column; padding: 16px; }
+  #photo-zoom-modal.open { display: flex; }
+  #photo-zoom-img { max-width: 100%; max-height: 82vh; object-fit: contain; border-radius: 8px; }
+  /* 折りたたみ設定アコーディオン */
+  details.acc-card { background: var(--card); border-radius: 12px; margin-bottom: 10px; border: 1px solid var(--border); overflow: hidden; }
+  details.acc-card summary { padding: 14px; font-size: 15px; font-weight: 700; cursor: pointer; list-style: none; display: flex; justify-content: space-between; align-items: center; }
+  details.acc-card summary::-webkit-details-marker { display: none; }
+  details.acc-card summary::after { content: '▼'; font-size: 12px; color: var(--muted); transition: transform 0.2s; }
+  details.acc-card[open] summary::after { transform: rotate(180deg); }
+  .acc-body { padding: 0 14px 14px; border-top: 1px solid var(--border); }
+  /* ダイレクトカメラ起動オーバーレイ */
+  #direct-cam-overlay { display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.94); z-index: 90; flex-direction: column; justify-content: center; align-items: center; padding: 24px; text-align: center; color: #fff; }
+  #direct-cam-overlay.open { display: flex; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header><h1 id="header-title">今日の釣り</h1></header>
+  <section id="scr-home" class="screen active">
+    <div id="active-trip-box"></div>
+    <div id="home-hero-action" style="margin: 14px 0;"></div>
+    <h3 style="font-size:15px; margin:16px 0 8px;">直近の釣果</h3>
+    <div id="recent-catches"></div>
+  </section>
+
+  <section id="scr-start-trip" class="screen">
+    <div class="card">
+      <input type="hidden" id="edit-trip-id">
+      <label class="label">釣り場の写真（過去の写真を入れれば日時も自動反映）</label>
+      <div class="photo-box" onclick="document.getElementById('trip-photo-input').click()"><div id="trip-photo-preview">📷 写真を撮影 / 選択</div></div>
+      <input type="file" id="trip-photo-input" accept="image/*" style="display:none" onchange="handleImageUpload(this, 'trip')">
+      <span id="exif-status" style="font-size:11px; color:var(--primary); display:block; margin-top:4px;"></span>
+      <label class="label">開始日時</label><input type="datetime-local" id="trip-date">
+      <label class="label">現在地（高精度GPS自動取得・手入力可）</label>
+      <div class="row-between"><input type="text" id="trip-coords" placeholder="緯度, 経度"><button type="button" class="btn btn-secondary btn-sm" onclick="fetchGeoAndWeather()">再取得</button></div>
+      <span id="geo-status" style="font-size:12px; color:var(--muted); display:block; margin-top:4px;"></span>
+      <button type="button" class="btn btn-secondary btn-sm" style="margin-top:6px; width:100%;" onclick="toggleMap()">🗺️ 地図（マップ）を表示 / 閉じる</button>
+      <div id="map-container"><iframe id="map-iframe"></iframe></div>
+      <label class="label">場所名（履歴から選択・新規入力）</label>
+      <input type="text" id="trip-place" list="place-datalist" placeholder="例: 霞ヶ浦 土浦港（過去の場所も選択可）">
+      <datalist id="place-datalist"></datalist>
+      <div class="grid-2">
+        <div><label class="label">天気</label><input type="text" id="trip-weather" placeholder="例: 晴れ"></div>
+        <div><label class="label">気温 (℃)</label><input type="number" step="0.1" id="trip-temp" placeholder="例: 12.5"></div>
+      </div>
+      <div class="grid-2">
+        <div><label class="label">風速 (m/s)</label><input type="number" step="0.1" id="trip-wind" placeholder="自動取得"></div>
+        <div><label class="label">気圧 (hPa)</label><input type="number" step="0.1" id="trip-pressure" placeholder="自動取得"></div>
+      </div>
+      <label class="label">水温 ℃（任意・手入力）</label><input type="number" step="0.1" id="trip-water-temp" placeholder="例: 10.5">
+      <label class="label">メモ（任意）</label><textarea id="trip-memo" placeholder="風向き、水質など"></textarea>
+    </div>
+    <div class="fixed-action">
+      <button class="btn btn-primary" id="save-trip-btn" onclick="saveTrip()">この内容で釣行を開始・記録</button>
+      <button class="btn btn-secondary" onclick="cancelEditOrHome()">キャンセル</button>
+    </div>
+  </section>
+
+  <section id="scr-catch" class="screen">
+    <div class="card">
+      <input type="hidden" id="edit-catch-id">
+      <label class="label">紐づく釣行</label><select id="catch-trip-select"></select>
+      <label class="label">釣れた場所のGPS座標（高精度自動取得）</label>
+      <div class="row-between"><input type="text" id="catch-coords" placeholder="釣れた場所の緯度, 経度"><button type="button" class="btn btn-secondary btn-sm" onclick="fetchCatchCoords()">現在地取得</button></div>
+      <span id="catch-geo-status" style="font-size:11px; color:var(--muted);"></span>
+      <label class="label">写真（どちらか片方でもOK）</label>
+      <div class="grid-2">
+        <div class="photo-box" onclick="document.getElementById('fish-photo-input').click()"><div id="fish-photo-preview">🐟 魚の写真</div></div>
+        <div class="photo-box" onclick="document.getElementById('lure-photo-input').click()"><div id="lure-photo-preview">🪝 ルアー/リグ</div></div>
+      </div>
+      <input type="file" id="fish-photo-input" accept="image/*" style="display:none" onchange="handleImageUpload(this, 'fish')">
+      <input type="file" id="lure-photo-input" accept="image/*" style="display:none" onchange="handleImageUpload(this, 'lure')">
+      <label class="label">マイタックルセットから一括入力</label><select id="catch-set-select" onchange="applyTackleSet(this.value)"></select>
+      <label class="label">ロッド</label><select id="catch-rod-select"></select>
+      <label class="label">リール</label><select id="catch-reel-select"></select>
+      <label class="label">ライン</label><select id="catch-line-select"></select>
+      <label class="label">ルアー（メーカー選択 → 名称選択）</label>
+      <div class="row-between" style="margin-bottom:6px;">
+        <button type="button" class="btn btn-secondary" style="justify-content:space-between; font-weight:600; font-size:15px;" onclick="openAlphaPicker('maker')">
+          <span id="selected-maker-label">メーカーを選択（すべて）</span><span>▼</span>
+        </button>
+      </div>
+      <button type="button" class="btn btn-secondary" style="justify-content:space-between; font-weight:600; font-size:15px; text-align:left; height:auto; padding:10px 12px;" onclick="openAlphaPicker('lure')">
+        <span id="selected-lure-label">ルアーを選択してください</span><span>▼</span>
+      </button>
+      <label class="label">フックの種類</label>
+      <div class="row-between"><select id="catch-hook-select"></select><button type="button" class="btn btn-secondary btn-sm" onclick="quickAddMaster('hook')">＋追加</button></div>
+      <label class="label">リグの種類</label>
+      <div class="row-between"><select id="catch-rig-select"></select><button type="button" class="btn btn-secondary btn-sm" onclick="quickAddMaster('rig')">＋追加</button></div>
+      <label class="label">魚種（選択式）</label>
+      <div class="row-between"><select id="catch-species-select"></select><button type="button" class="btn btn-secondary btn-sm" onclick="quickAddMaster('species')">＋追加</button></div>
+      <label class="label">サイズ cm（縦スクロール選択）</label>
+      <select id="catch-length-select"></select>
+    </div>
+    <div class="fixed-action">
+      <button class="btn btn-primary" onclick="saveCatch()">釣果を保存</button>
+      <button class="btn btn-secondary" onclick="cancelEditOrHome()">キャンセル</button>
+    </div>
+  </section>
+  <section id="scr-map" class="screen">
+    <div class="card" style="padding:10px;">
+      <div style="font-size:12px; color:var(--muted); margin-bottom:8px; text-align:center;">
+        <span style="color:var(--blue); font-weight:700;">● 青ピン＝釣行開始地点</span> ／ <span style="color:var(--green); font-weight:700;">● 緑ピン＝釣れた場所</span>
+      </div>
+      <div id="global-map"></div>
+    </div>
+  </section>
+
+  <section id="scr-calendar" class="screen">
+    <div class="card">
+      <div class="cal-header">
+        <button class="btn btn-secondary btn-sm" onclick="changeMonth(-1)">◀ 前月</button>
+        <strong id="cal-month-label" style="font-size:16px;"></strong>
+        <button class="btn btn-secondary btn-sm" onclick="changeMonth(1)">次月 ▶</button>
+      </div>
+      <div class="row-between" style="margin-bottom:10px; justify-content:flex-end;">
+        <button type="button" class="btn btn-secondary btn-sm" id="week-start-btn" onclick="toggleWeekStart()">日曜始まり</button>
+      </div>
+      <div class="cal-grid" id="cal-grid"></div>
+      <div style="font-size:11px; color:var(--muted); margin-top:12px; text-align:center;">
+        <span style="color:#d97706; font-weight:700;">□ 枠＝今日</span> ／
+        <span style="color:var(--blue); font-weight:700;">■ 青＝ボウズ</span> ／
+        <span style="color:var(--green); font-weight:700;">■ 緑＝釣果あり</span>
+      </div>
+    </div>
+  </section>
+
+  <section id="scr-day-detail" class="screen">
+    <div class="row-between" style="margin-bottom:12px;"><button class="btn btn-secondary btn-sm" onclick="showScreen('calendar')">◀ カレンダーへ</button><strong id="detail-date-title"></strong></div>
+    <div id="day-detail-content"></div>
+    <div class="fixed-action"><button class="btn btn-primary" onclick="openCatchForDate()">この日に釣果を追加する</button></div>
+  </section>
+
+  <section id="scr-tackle" class="screen">
+    <div class="sub-tabs">
+      <button class="sub-tab active" onclick="switchTackleTab('set', this)">セット</button>
+      <button class="sub-tab" onclick="switchTackleTab('rod', this)">ロッド</button>
+      <button class="sub-tab" onclick="switchTackleTab('reel', this)">リール</button>
+      <button class="sub-tab" onclick="switchTackleTab('line', this)">ライン</button>
+      <button class="sub-tab" onclick="switchTackleTab('lure', this)">ルアー</button>
+    </div>
+    <div id="tackle-list"></div>
+    <div class="fixed-action"><button class="btn btn-primary" id="tackle-add-btn" onclick="openTackleModal()">＋ 新しく登録する</button></div>
+  </section>
+
+  <section id="scr-tackle-form" class="screen">
+    <div class="card" id="tackle-form-fields"></div>
+    <div class="fixed-action"><button class="btn btn-primary" onclick="saveTackleItem()">保存する</button><button class="btn btn-secondary" onclick="showScreen('tackle')">キャンセル</button></div>
+  </section>
+
+  <section id="scr-settings" class="screen">
+    <details class="acc-card" open>
+      <summary>📷 起動時ダイレクトカメラ設定</summary>
+      <div class="acc-body" style="padding-top:12px;">
+        <p style="font-size:12px; color:var(--muted); margin-top:0;">ONにすると、アプリ起動時にカメラ撮影モードを立ち上げ、撮影後にすぐ「釣行を始める」画面へ進みます。</p>
+        <button type="button" id="direct-cam-toggle-btn" class="btn btn-secondary" onclick="toggleDirectCamSetting()">現在：OFF（通常ホーム起動）</button>
+      </div>
+    </details>
+
+    <details class="acc-card">
+      <summary>🏭 メーカー管理（追加・削除）</summary>
+      <div class="acc-body" style="padding-top:12px;">
+        <div id="maker-master-list" style="margin-bottom:10px;"></div>
+        <div class="row-between"><input type="text" id="new-maker-name" placeholder="新しいメーカー名"><button class="btn btn-primary btn-sm" onclick="addMakerMaster()">追加</button></div>
+      </div>
+    </details>
+
+    <details class="acc-card">
+      <summary>🐟 魚種の管理（追加・削除）</summary>
+      <div class="acc-body" style="padding-top:12px;">
+        <div id="species-master-list" style="margin-bottom:10px;"></div>
+        <div class="row-between"><input type="text" id="new-species-name" placeholder="新しい魚種名"><button class="btn btn-primary btn-sm" onclick="addMaster('species')">追加</button></div>
+      </div>
+    </details>
+
+    <details class="acc-card">
+      <summary>🪝 フックの種類管理（追加・削除）</summary>
+      <div class="acc-body" style="padding-top:12px;">
+        <div id="hook-master-list" style="margin-bottom:10px;"></div>
+        <div class="row-between"><input type="text" id="new-hook-name" placeholder="新しいフック名"><button class="btn btn-primary btn-sm" onclick="addMaster('hook')">追加</button></div>
+      </div>
+    </details>
+
+    <details class="acc-card">
+      <summary>🎗️ リグの種類管理（追加・削除）</summary>
+      <div class="acc-body" style="padding-top:12px;">
+        <div id="rig-master-list" style="margin-bottom:10px;"></div>
+        <div class="row-between"><input type="text" id="new-rig-name" placeholder="新しいリグ名"><button class="btn btn-primary btn-sm" onclick="addMaster('rig')">追加</button></div>
+      </div>
+    </details>
+
+    <details class="acc-card">
+      <summary>💾 データのバックアップ・復元</summary>
+      <div class="acc-body" style="padding-top:12px;">
+        <p style="font-size:12px; color:var(--muted); margin-top:0;">記録と写真を1つのファイルに保存・復元できます。</p>
+        <button class="btn btn-secondary" style="margin-bottom:8px;" onclick="exportBackup()">バックアップを書き出す</button>
+        <button class="btn btn-secondary" onclick="document.getElementById('import-file').click()">バックアップから読み込む</button>
+        <input type="file" id="import-file" accept=".json" style="display:none" onchange="importBackup(this)">
+      </div>
+    </details>
+  </section>
+  <div id="alpha-modal" class="modal-bg" onclick="if(event.target===this) closeAlphaPicker()">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <strong id="alpha-modal-title">選択</strong>
+        <button class="btn btn-secondary btn-sm" onclick="closeAlphaPicker()">閉じる</button>
+      </div>
+      <div style="padding:8px 14px; border-bottom:1px solid var(--border); display:flex; gap:6px;">
+        <input type="text" id="alpha-search" placeholder="キーワードで絞り込み..." oninput="renderAlphaList()">
+        <button type="button" id="alpha-add-maker-btn" class="btn btn-primary btn-sm" style="display:none;" onclick="quickAddMakerFromPicker()">＋メーカー追加</button>
+      </div>
+      <div class="picker-body">
+        <div class="picker-list" id="alpha-list"></div>
+        <div class="alpha-bar" id="alpha-bar"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="lure-add-modal" class="modal-bg" onclick="if(event.target===this) closeLureAddModal()">
+    <div class="modal-sheet" style="height:auto; max-height:90vh;">
+      <div class="modal-head">
+        <strong>新しいルアーを登録</strong>
+        <button class="btn btn-secondary btn-sm" onclick="closeLureAddModal()">閉じる</button>
+      </div>
+      <div style="padding:14px; overflow-y:auto;">
+        <label class="label">ルアー写真（AI自動判別用・任意）</label>
+        <div class="photo-box" style="min-height:90px;" onclick="document.getElementById('ai-lure-input').click()">
+          <div id="ai-lure-preview">📷 ルアーを撮影 / 選択してAI判別</div>
+        </div>
+        <input type="file" id="ai-lure-input" accept="image/*" style="display:none" onchange="handleAiLurePhoto(this)">
+        <button type="button" class="btn btn-primary btn-sm" style="width:100%; background:#4f46e5; margin-top:8px;" onclick="analyzeLureWithAI()">✨ 写真からAIで自動入力</button>
+        <span id="ai-lure-status" style="font-size:12px; color:var(--muted); display:block; margin-top:4px;"></span>
+
+        <label class="label">メーカー名（選択または新規入力）</label>
+        <input type="text" id="new-lure-maker" list="maker-datalist" placeholder="例: ボトムアップ">
+        <datalist id="maker-datalist"></datalist>
+        <label class="label">ルアー名称</label>
+        <input type="text" id="new-lure-name" placeholder="例: ビーブル">
+        <label class="label">種類（選択式）</label>
+        <select id="new-lure-cat">
+          <option value="">未選択</option>
+          <option value="ミノー">ミノー</option>
+          <option value="シャッド">シャッド</option>
+          <option value="クランクベイト">クランクベイト</option>
+          <option value="バイブレーション">バイブレーション</option>
+          <option value="メタルバイブ">メタルバイブ</option>
+          <option value="スピナーベイト">スピナーベイト</option>
+          <option value="チャターベイト">チャターベイト</option>
+          <option value="トップウォーター">トップウォーター</option>
+          <option value="ビッグベイト">ビッグベイト</option>
+          <option value="ワーム">ワーム</option>
+          <option value="ラバージグ">ラバージグ</option>
+          <option value="メタルジグ">メタルジグ</option>
+          <option value="スプーン">スプーン</option>
+          <option value="その他">その他</option>
+        </select>
+        <div class="grid-2">
+          <div>
+            <label class="label">タイプ（選択式）</label>
+            <select id="new-lure-type">
+              <option value="">なし・未選択</option>
+              <option value="フローティング">フローティング</option>
+              <option value="サスペンド">サスペンド</option>
+              <option value="シンキング">シンキング</option>
+              <option value="スローシンキング">スローシンキング</option>
+              <option value="高比重">高比重</option>
+            </select>
+          </div>
+          <div>
+            <label class="label">重さ・サイズ（選択式）</label>
+            <select id="new-lure-weight">
+              <option value="">未選択</option>
+              <option value="1/32oz (0.9g)">1/32oz (0.9g)</option>
+              <option value="1/16oz (1.8g)">1/16oz (1.8g)</option>
+              <option value="3/32oz (2.7g)">3/32oz (2.7g)</option>
+              <option value="1/8oz (3.5g)">1/8oz (3.5g)</option>
+              <option value="3/16oz (5.3g)">3/16oz (5.3g)</option>
+              <option value="1/4oz (7g)">1/4oz (7g)</option>
+              <option value="5/16oz (9g)">5/16oz (9g)</option>
+              <option value="3/8oz (10.5g)">3/8oz (10.5g)</option>
+              <option value="1/2oz (14g)">1/2oz (14g)</option>
+              <option value="5/8oz (18g)">5/8oz (18g)</option>
+              <option value="3/4oz (21g)">3/4oz (21g)</option>
+              <option value="1oz (28g)">1oz (28g)</option>
+              <option value="1.5oz (42g)">1.5oz (42g)</option>
+              <option value="2oz (56g)">2oz (56g)</option>
+              <option value="2inch">2inch</option>
+              <option value="3inch">3inch</option>
+              <option value="3.5inch">3.5inch</option>
+              <option value="4inch">4inch</option>
+              <option value="4.5inch">4.5inch</option>
+              <option value="5inch">5inch</option>
+              <option value="6inch">6inch</option>
+            </select>
+          </div>
+        </div>
+        <button class="btn btn-primary" style="margin-top:16px;" onclick="saveNewLure()">このルアーを登録する</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="photo-zoom-modal" onclick="closePhotoZoom()">
+    <img id="photo-zoom-img" src="">
+    <button class="btn btn-secondary btn-sm" style="margin-top:14px;">✕ 閉じる</button>
+  </div>
+
+  <div id="direct-cam-overlay">
+    <div style="font-size:48px; margin-bottom:12px;">📷</div>
+    <h2 style="margin:0 0 8px; font-size:20px;">ダイレクトカメラモード</h2>
+    <p style="font-size:14px; color:#cbd5e1; margin:0 0 24px;">釣り場の写真を撮影すると、そのまま釣行記録画面へ進みます。</p>
+    <button type="button" class="btn btn-primary btn-hero" style="width:100%; max-width:320px; margin-bottom:14px;" onclick="document.getElementById('direct-cam-input').click()">📸 カメラを起動して撮影</button>
+    <input type="file" id="direct-cam-input" accept="image/*" capture="environment" style="display:none" onchange="handleDirectCamCapture(this)">
+    <button type="button" class="btn btn-secondary" style="width:100%; max-width:320px;" onclick="closeDirectCam()">スキップしてホームへ</button>
+  </div>
+
+  <nav>
+    <button class="active" onclick="showScreen('home', this)"><span class="icon">🎣</span>ホーム</button>
+    <button onclick="showScreen('calendar', this)"><span class="icon">📅</span>カレンダー</button>
+    <button onclick="showScreen('map', this)"><span class="icon">🗺️</span>マップ</button>
+    <button onclick="showScreen('tackle', this)"><span class="icon">🧰</span>タックル</button>
+    <button onclick="showScreen('settings', this)"><span class="icon">⚙️</span>設定</button>
+  </nav>
+</div>
+<script>
+const DB_NAME = 'FishingLogDB', DB_VER = 1;
+let db, currentPhotoData = { trip: null, fish: null, lure: null, aiLure: null }, calYear = new Date().getFullYear(), calMonth = new Date().getMonth(), selectedDetailDate = '', currentTackleTab = 'set';
+let pickerMode = 'maker', selectedMaker = '', selectedLureObj = null, globalMapObj = null, weekStartsMonday = false;
+
+const DEFAULT_HOOKS = ['オフセットフック', 'ストレートフック', 'マス針', 'ジグヘッド', 'ワームフック', 'トレブルフック', 'シングルフック', 'チヌ針'];
+const DEFAULT_RIGS = ['ノーシンカー', 'ネコリグ', 'ダウンショット', 'テキサスリグ', 'フリーリグ', 'ワッキー', 'ジグヘッドリグ', 'キャロライナリグ', 'スプリットショット', 'フロートリグ'];
+const DEFAULT_SPECIES = ['ブラックバス', 'スモールマウスバス', 'シーバス', 'アジ', 'メバル', 'アオリイカ', 'チヌ（クロダイ）', 'マダイ', 'カサゴ', 'トラウト'];
+const DEFAULT_MAKERS = ['ボトムアップ', 'OSP', 'ジャッカル', 'レイドジャパン', 'デプス', 'エバーグリーン', 'メガバス', 'ゲーリーヤマモト', 'ノリーズ', 'イマカツ', 'シマノ', 'ダイワ', '一誠（issei）', 'ケイテック', 'ディスタイル', 'ガンクラフト', 'ティムコ', 'ラッキークラフト', 'デュオ', 'アイマ', 'ブルーブルー', 'コアマン', 'ヤマリア', 'スミス', 'ジップベイツ', 'タックルハウス'];
+
+function initDB() {
+  return new Promise((res, rej) => {
+    const req = indexedDB.open(DB_NAME, DB_VER);
+    req.onupgradeneeded = (e) => {
+      const d = e.target.result;
+      new Array('trips', 'catches', 'tackle').forEach(s => { if (!d.objectStoreNames.contains(s)) d.createObjectStore(s, { keyPath: 'id' }); });
+      if (!d.objectStoreNames.contains('meta')) d.createObjectStore('meta', { keyPath: 'key' });
+    };
+    req.onsuccess = (e) => { db = e.target.result; res(db); };
+    req.onerror = (e) => rej(e);
+  });
+}
+const dbGetAll = (s) => new Promise(r => { const q = db.transaction(s, 'readonly').objectStore(s).getAll(); q.onsuccess = () => r(q.result || new Array()); });
+const dbPut = (s, v) => new Promise(r => { const t = db.transaction(s, 'readwrite'); t.objectStore(s).put(v); t.oncomplete = () => r(); });
+const dbDelete = (s, k) => new Promise(r => { const t = db.transaction(s, 'readwrite'); t.objectStore(s).delete(k); t.oncomplete = () => r(); });
+const dbGetMeta = (k) => new Promise(r => { const q = db.transaction('meta', 'readonly').objectStore('meta').get(k); q.onsuccess = () => r(q.result ? q.result.value : null); });
+
+async function ensureMasters() {
+  if (!(await dbGetMeta('hooks'))) await dbPut('meta', { key: 'hooks', value: DEFAULT_HOOKS });
+  if (!(await dbGetMeta('rigs'))) await dbPut('meta', { key: 'rigs', value: DEFAULT_RIGS });
+  if (!(await dbGetMeta('species'))) await dbPut('meta', { key: 'species', value: DEFAULT_SPECIES });
+  if (!(await dbGetMeta('makers'))) await dbPut('meta', { key: 'makers', value: Array.from(new Set(DEFAULT_MAKERS)) });
+  if (!(await dbGetMeta('places'))) await dbPut('meta', { key: 'places', value: new Array() });
+  const ws = await dbGetMeta('weekStartsMonday');
+  weekStartsMonday = !!ws;
+}
+
+function openPhotoZoom(src) {
+  if (!src) return;
+  document.getElementById('photo-zoom-img').src = src;
+  document.getElementById('photo-zoom-modal').classList.add('open');
+}
+function closePhotoZoom() { document.getElementById('photo-zoom-modal').classList.remove('open'); }
+
+function showScreen(name, navBtn) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('scr-' + name).classList.add('active');
+  if (navBtn) {
+    document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+    navBtn.classList.add('active');
+  }
+  const titles = { home: '今日の釣り', 'start-trip': '釣行の記録', catch: '釣果の記録', map: '実績マップ', calendar: '釣行カレンダー', 'day-detail': '1日の詳細', tackle: 'マイタックル', 'tackle-form': 'タックル登録', settings: '設定・管理' };
+  document.getElementById('header-title').textContent = titles[name] || '釣りログ';
+  if (name === 'home') renderHome();
+  if (name === 'calendar') renderCalendar();
+  if (name === 'map') renderGlobalMap();
+  if (name === 'tackle') renderTackleList();
+  if (name === 'settings') renderSettings();
+}
+
+function cancelEditOrHome() {
+  if (document.getElementById('edit-trip-id').value || document.getElementById('edit-catch-id').value) openDayDetail(selectedDetailDate);
+  else showScreen('home');
+}
+
+async function extractExifDate(file) {
+  return new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      try {
+        const view = new DataView(e.target.result);
+        if (view.getUint16(0, false) !== 0xFFD8) return resolve(null);
+        let offset = 2, len = view.byteLength;
+        while (offset < len) {
+          if (view.getUint16(offset + 2, false) <= 8) return resolve(null);
+          const marker = view.getUint16(offset, false);
+          offset += 2;
+          if (marker === 0xFFE1) {
+            if (view.getUint32(offset + 2, false) !== 0x45786966) return resolve(null);
+            const little = view.getUint16(offset += 6, false) === 0x4949;
+            offset += view.getUint32(offset + 4, little);
+            const tags = view.getUint16(offset, little);
+            offset += 2;
+            for (let i = 0; i < tags; i++) {
+              const tag = view.getUint16(offset + i * 12, little);
+              if (tag === 0x0132 || tag === 0x9003) {
+                const valOffset = view.getUint32(offset + i * 12 + 8, little) + (offset - tags * 12 - 2);
+                let str = "";
+                for (let c = 0; c < 19; c++) str += String.fromCharCode(view.getUint8(valOffset + c));
+                if (str.length >= 16 && str.charAt(4) === ":" && str.charAt(7) === ":") {
+                  return resolve(str.slice(0,4) + "-" + str.slice(5,7) + "-" + str.slice(8,10) + "T" + str.slice(11,16));
+                }
+              }
+            }
+          } else if ((marker & 0xFF00) !== 0xFF00) break;
+          else offset += view.getUint16(offset, false);
+        }
+      } catch (err) {}
+      resolve(null);
+    };
+    reader.onerror = () => resolve(null);
+    reader.readAsArrayBuffer(file.slice(0, 131072));
+  });
+}
+
+async function handleImageUpload(input, type) {
+  const file = input.files.item(0); if (!file) return;
+  if (type === 'trip') {
+    const exifStr = await extractExifDate(file);
+    const st = document.getElementById('exif-status');
+    if (exifStr) {
+      document.getElementById('trip-date').value = exifStr;
+      st.textContent = `📷 写真の撮影日時（${exifStr.replace('T', ' ')}）を自動反映しました`;
+    } else {
+      st.textContent = '※写真に撮影日時データが含まれていないため現在の日時を保持します';
+    }
+  }
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    const img = new Image();
+    img.onload = () => {
+      const c = document.createElement('canvas');
+      let w = img.width, h = img.height, max = 1200;
+      if (w > max || h > max) { if (w > h) { h = Math.round(h * max / w); w = max; } else { w = Math.round(w * max / h); h = max; } }
+      c.width = w; c.height = h; c.getContext('2d').drawImage(img, 0, 0, w, h);
+      currentPhotoData[type] = c.toDataURL('image/jpeg', 0.8);
+      document.getElementById(type + '-photo-preview').innerHTML = `<img src="${currentPhotoData[type]}">`;
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+function closeDirectCam() { document.getElementById('direct-cam-overlay').classList.remove('open'); }
+async function handleDirectCamCapture(input) {
+  closeDirectCam();
+  openStartTrip();
+  await handleImageUpload(input, 'trip');
+}
+async function renderHome() {
+  const trips = (await dbGetAll('trips')).sort((a, b) => b.startedAt.localeCompare(a.startedAt));
+  const catches = (await dbGetAll('catches')).sort((a, b) => b.caughtAt.localeCompare(a.caughtAt));
+  const active = trips.find(t => !t.endedAt);
+  const box = document.getElementById('active-trip-box'), hero = document.getElementById('home-hero-action');
+
+  if (active) {
+    box.innerHTML = `<div class="card" style="border-left:4px solid var(--primary);"><div style="font-size:12px;color:var(--primary);font-weight:700;">● 釣行中</div><div style="font-size:17px;font-weight:700;margin:4px 0;">${active.placeName || '場所名未設定'}</div><div style="font-size:13px;color:var(--muted);">開始: ${active.startedAt.replace('T',' ')} ／ ${active.weather || '天気未設定'} ${active.tempC ? active.tempC + '℃' : ''} ${active.wind ? '風' + active.wind + 'm/s' : ''}</div></div>`;
+    hero.innerHTML = `<button class="btn btn-primary btn-hero" style="margin-bottom:10px;" onclick="openCatchForm('${active.id}')">🐟 釣果を記録する</button><button class="btn btn-secondary" onclick="endTrip('${active.id}')">釣行を終える</button>`;
+  } else {
+    box.innerHTML = `<div class="card" style="text-align:center;padding:18px 14px;margin-bottom:12px;"><div style="font-size:14px;color:var(--muted);">現在進行中の釣行はありません</div></div>`;
+    hero.innerHTML = `<button class="btn btn-primary btn-hero" onclick="openStartTrip()">🎣 釣行を始める</button>`;
+  }
+
+  const rec = catches.slice(0, 3);
+  document.getElementById('recent-catches').innerHTML = rec.length === 0
+    ? `<div class="card" style="font-size:13px;color:var(--muted);text-align:center;">まだ釣果の記録がありません</div>`
+    : rec.map(c => `<div class="card row-between" style="cursor:pointer;" onclick="openDayDetail('${c.caughtAt.slice(0,10)}')"><div style="display:flex;gap:10px;align-items:center;">${c.fishPhoto ? `<img class="thumb" src="${c.fishPhoto}">` : `<div class="thumb" style="display:flex;align-items:center;justify-content:center;">🐟</div>`}<div><div style="font-weight:700;font-size:15px;">${c.species || '魚種未入力'} ${c.lengthCm ? c.lengthCm + 'cm' : ''}</div><div style="font-size:12px;color:var(--muted);">${c.caughtAt.replace('T',' ')}</div><div style="font-size:12px;color:var(--primary);">${c.lureSnapshot || c.rigName || ''}</div></div></div><span style="color:var(--muted);">▶</span></div>`).join('');
+}
+
+async function openStartTrip(editObj, presetDateStr) {
+  document.getElementById('map-container').style.display = 'none';
+  document.getElementById('exif-status').textContent = '';
+  const places = await dbGetMeta('places') || new Array();
+  document.getElementById('place-datalist').innerHTML = places.map(p => `<option value="${p}">`).join('');
+
+  if (editObj) {
+    document.getElementById('edit-trip-id').value = editObj.id;
+    currentPhotoData.trip = editObj.spotPhoto || null;
+    document.getElementById('trip-photo-preview').innerHTML = editObj.spotPhoto ? `<img src="${editObj.spotPhoto}">` : '📷 写真を撮影 / 選択';
+    document.getElementById('trip-date').value = editObj.startedAt;
+    document.getElementById('trip-coords').value = editObj.coords || '';
+    document.getElementById('trip-place').value = editObj.placeName || '';
+    document.getElementById('trip-weather').value = editObj.weather || '';
+    document.getElementById('trip-temp').value = editObj.tempC || '';
+    document.getElementById('trip-wind').value = editObj.wind || '';
+    document.getElementById('trip-pressure').value = editObj.pressure || '';
+    document.getElementById('trip-water-temp').value = editObj.waterTemp || '';
+    document.getElementById('trip-memo').value = editObj.memo || '';
+    document.getElementById('geo-status').textContent = '編集中（再取得で現在地に更新できます）';
+    document.getElementById('save-trip-btn').textContent = '変更を保存する';
+    showScreen('start-trip');
+  } else {
+    document.getElementById('edit-trip-id').value = '';
+    currentPhotoData.trip = null;
+    document.getElementById('trip-photo-preview').innerHTML = '📷 写真を撮影 / 選択';
+    if (presetDateStr) {
+      document.getElementById('trip-date').value = presetDateStr + 'T06:00';
+      document.getElementById('geo-status').textContent = '過去日の登録（写真を入れると撮影日時に自動更新されます）';
+    } else {
+      const now = new Date(); now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+      document.getElementById('trip-date').value = now.toISOString().slice(0, 16);
+    }
+    new Array('trip-coords', 'trip-place', 'trip-weather', 'trip-temp', 'trip-wind', 'trip-pressure', 'trip-water-temp', 'trip-memo').forEach(id => document.getElementById(id).value = '');
+    document.getElementById('save-trip-btn').textContent = presetDateStr ? 'この日の釣行を記録する' : 'この内容で釣行を開始・記録';
+    showScreen('start-trip');
+    if (!presetDateStr) fetchGeoAndWeather();
+  }
+}
+
+function toggleMap() {
+  const box = document.getElementById('map-container');
+  if (box.style.display === 'block') { box.style.display = 'none'; return; }
+  const coords = document.getElementById('trip-coords').value.split(',').map(s => parseFloat(s.trim()));
+  if (coords.length !== 2 || isNaN(coords.at(0)) || isNaN(coords.at(1))) return alert('先に現在地の座標を取得または入力してください');
+  const lat = coords.at(0), lng = coords.at(1), d = 0.005;
+  const mHost = new Array('www', 'openstreetmap', 'org').join('.');
+  document.getElementById('map-iframe').src = `https://${mHost}/export/embed.html?bbox=${lng-d},${lat-d},${lng+d},${lat+d}&layer=mapnik&marker=${lat},${lng}`;
+  box.style.display = 'block';
+}
+
+function fetchGeoAndWeather() {
+  const st = document.getElementById('geo-status'); st.textContent = '高精度GPSと気象データを取得中...';
+  if (!navigator.geolocation) { st.textContent = '位置情報非対応（手入力可）'; return; }
+  navigator.geolocation.getCurrentPosition(async (pos) => {
+    const lat = pos.coords.latitude.toFixed(6), lng = pos.coords.longitude.toFixed(6);
+    const acc = Math.round(pos.coords.accuracy);
+    document.getElementById('trip-coords').value = `${lat}, ${lng}`;
+    try {
+      const wHost = new Array('api', 'open-meteo', 'com').join('.');
+      const res = await fetch(`https://${wHost}/v1/forecast?latitude=${lat}&longitude=${lng}&current=temperature_2m,weather_code,wind_speed_10m,pressure_msl&wind_speed_unit=ms`);
+      const d = await res.json();
+      if (d.current) {
+        document.getElementById('trip-temp').value = d.current.temperature_2m;
+        document.getElementById('trip-wind').value = d.current.wind_speed_10m;
+        document.getElementById('trip-pressure').value = Math.round(d.current.pressure_msl);
+        const c = d.current.weather_code;
+        document.getElementById('trip-weather').value = c === 0 ? '快晴' : c <= 3 ? '晴れ・曇り' : c <= 48 ? '霧' : c <= 67 ? '雨' : c <= 77 ? '雪' : '荒天';
+        st.textContent = `高精度GPS(誤差約${acc}m)と気象データを取得しました！`;
+      }
+    } catch { st.textContent = `位置(誤差約${acc}m)は取得しましたが気象データの取得に失敗しました`; }
+  }, () => { st.textContent = '位置情報が許可されませんでした（空欄で保存可）'; }, { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 });
+}
+
+function fetchCatchCoords() {
+  const st = document.getElementById('catch-geo-status'); st.textContent = '釣れた場所のGPSを測位中...';
+  if (!navigator.geolocation) { st.textContent = 'GPS非対応'; return; }
+  navigator.geolocation.getCurrentPosition((pos) => {
+    const lat = pos.coords.latitude.toFixed(6), lng = pos.coords.longitude.toFixed(6);
+    document.getElementById('catch-coords').value = `${lat}, ${lng}`;
+    st.textContent = `ピンポイント座標を取得しました（誤差約${Math.round(pos.coords.accuracy)}m）`;
+  }, () => { st.textContent = '位置取得に失敗しました'; }, { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 });
+}
+
+async function saveTrip() {
+  const startedAt = document.getElementById('trip-date').value;
+  if (!startedAt) return alert('開始日時を入力してください');
+  const placeName = document.getElementById('trip-place').value.trim();
+  if (placeName) {
+    const places = await dbGetMeta('places') || new Array();
+    if (!places.includes(placeName)) { places.unshift(placeName); await dbPut('meta', { key: 'places', value: places }); }
+  }
+  const editId = document.getElementById('edit-trip-id').value;
+  const todayStr = new Date().toISOString().slice(0, 10);
+  const isPast = startedAt.slice(0, 10) < todayStr;
+  let endedAt = isPast ? (startedAt.slice(0, 10) + 'T18:00') : null;
+  if (editId) { const old = (await dbGetAll('trips')).find(x => x.id === editId); if (old) endedAt = old.endedAt; }
+  await dbPut('trips', { id: editId || ('trip_' + Date.now()), startedAt, coords: document.getElementById('trip-coords').value, placeName, weather: document.getElementById('trip-weather').value, tempC: document.getElementById('trip-temp').value, wind: document.getElementById('trip-wind').value, pressure: document.getElementById('trip-pressure').value, waterTemp: document.getElementById('trip-water-temp').value, memo: document.getElementById('trip-memo').value, spotPhoto: currentPhotoData.trip, endedAt });
+  if (editId || isPast) openDayDetail(startedAt.slice(0,10)); else showScreen('home');
+}
+
+async function endTrip(id) {
+  const t = (await dbGetAll('trips')).find(x => x.id === id);
+  if (t) { t.endedAt = new Date().toISOString(); await dbPut('trips', t); renderHome(); }
+}
+
+function initScrollSelects() {
+  let lenHtml = '<option value="">未選択</option>';
+  for (let cm = 10; cm <= 120; cm += 0.5) lenHtml += `<option value="${cm}">${cm.toFixed(1)} cm</option>`;
+  document.getElementById('catch-length-select').innerHTML = lenHtml;
+}
+function handleAiLurePhoto(input) {
+  const file = input.files.item(0); if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    const img = new Image();
+    img.onload = () => {
+      const c = document.createElement('canvas');
+      let w = img.width, h = img.height, max = 1000;
+      if (w > max || h > max) { if (w > h) { h = Math.round(h * max / w); w = max; } else { w = Math.round(w * max / h); h = max; } }
+      c.width = w; c.height = h; c.getContext('2d').drawImage(img, 0, 0, w, h);
+      currentPhotoData.aiLure = c.toDataURL('image/jpeg', 0.8);
+      document.getElementById('ai-lure-preview').innerHTML = `<img src="${currentPhotoData.aiLure}" style="height:100px;">`;
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+async function analyzeLureWithAI() {
+  if (!currentPhotoData.aiLure) return alert("先に上の枠をタップしてルアーの写真をセットしてください！");
+  const st = document.getElementById("ai-lure-status");
+  st.textContent = "✨ AIがルアー画像を解析中...（数秒かかります）";
+  try {
+    const base64Data = currentPhotoData.aiLure.split(",").at(1);
+    const res = await fetch("/.netlify/functions/analyze-lure", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ imageBase64: base64Data })
+    });
+    const info = await res.json();
+    if (info.error) throw new Error(info.error);
+    st.textContent = "✨ 判別完了！内容を確認して「このルアーを登録する」を押してください";
+    if (info.maker) document.getElementById("new-lure-maker").value = info.maker;
+    if (info.name) document.getElementById("new-lure-name").value = info.name;
+    if (info.cat) document.getElementById("new-lure-cat").value = info.cat;
+    if (info.type) document.getElementById("new-lure-type").value = info.type;
+  } catch (e) {
+    st.textContent = "判別エラー: " + e.message;
+  }
+}
+
+const KANA_ROWS = new Array(
+  { label: 'あ', re: /^[あ-おア-オ]/ },
+  { label: 'か', re: /^[か-ごカ-ゴ]/ },
+  { label: 'さ', re: /^[さ-ぞサ-ゾ]/ },
+  { label: 'た', re: /^[た-どタ-ド]/ },
+  { label: 'な', re: /^[な-のナ-ノ]/ },
+  { label: 'は', re: /^[は-ぽハ-ポ]/ },
+  { label: 'ま', re: /^[ま-もマ-モ]/ },
+  { label: 'や', re: /^[や-よヤ-ヨ]/ },
+  { label: 'ら', re: /^[ら-ろラ-ロ]/ },
+  { label: 'わ', re: /^[わ-んワ-ン]/ },
+  { label: '他', re: /^[^あ-んア-ン]/ }
+);
+
+function getKanaGroup(str) {
+  const s = (str || '').trim();
+  for (const r of KANA_ROWS) if (r.re.test(s)) return r.label;
+  return '他';
+}
+
+async function openAlphaPicker(mode) {
+  pickerMode = mode;
+  document.getElementById('alpha-search').value = '';
+  document.getElementById('alpha-add-maker-btn').style.display = mode === 'maker' ? 'inline-flex' : 'none';
+  document.getElementById('alpha-modal-title').textContent = mode === 'maker' ? 'メーカーを選択（あいうえお順）' : (selectedMaker ? `${selectedMaker} のルアー` : 'マイ登録ルアー');
+  document.getElementById('alpha-modal').classList.add('open');
+  await renderAlphaList();
+}
+function closeAlphaPicker() { document.getElementById('alpha-modal').classList.remove('open'); }
+
+async function quickAddMakerFromPicker() {
+  const name = prompt('追加するメーカー名を入力してください');
+  if (!name || !name.trim()) return;
+  const makers = await dbGetMeta('makers') || new Array();
+  if (!makers.includes(name.trim())) { makers.push(name.trim()); await dbPut('meta', { key: 'makers', value: makers }); }
+  selectMaker(name.trim());
+}
+
+async function renderAlphaList() {
+  const lures = await dbGetMeta('lures') || new Array();
+  const makers = await dbGetMeta('makers') || new Array();
+  const q = document.getElementById('alpha-search').value.trim().toLowerCase();
+  const listEl = document.getElementById('alpha-list');
+  const barEl = document.getElementById('alpha-bar');
+
+  let items = new Array();
+  if (pickerMode === 'maker') {
+    const allMakers = Array.from(new Set(makers.concat(lures.map(l => l.maker))));
+    items = allMakers.map(name => ({ name }));
+    items.sort((a, b) => a.name.localeCompare(b.name, 'ja'));
+    if (q) items = items.filter(i => i.name.toLowerCase().includes(q));
+  } else {
+    items = selectedMaker ? lures.filter(l => l.maker === selectedMaker) : lures.slice();
+    items.sort((a, b) => a.name.localeCompare(b.name, 'ja'));
+    if (q) items = items.filter(l => l.name.toLowerCase().includes(q) || (l.cat || '').includes(q));
+  }
+
+  let html = '';
+  if (pickerMode === 'maker') {
+    html += `<div class="picker-item" onclick="selectMaker('')"><strong>すべてのメーカーを表示</strong></div>`;
+  } else {
+    html += `<div class="picker-item" onclick="selectLure(null)"><span style="color:var(--muted);">選択解除（未選択にする）</span></div>`;
+    if (items.length === 0) html += `<div style="padding:16px;font-size:13px;color:var(--muted);text-align:center;">登録ルアーがありません。「タックル」＞「ルアー」から追加してください。</div>`;
+  }
+
+  const groups = {};
+  items.forEach(it => {
+    const g = getKanaGroup(it.name);
+    if (!groups[g]) groups[g] = new Array();
+    groups[g].push(it);
+  });
+
+  KANA_ROWS.forEach(r => {
+    if (groups[r.label] && groups[r.label].length > 0) {
+      html += `<div class="picker-group-title" id="grp-${r.label}">${r.label}行</div>`;
+      groups[r.label].forEach(it => {
+        if (pickerMode === 'maker') {
+          html += `<div class="picker-item" onclick="selectMaker('${it.name.replace(/'/g, "\\'")}')"><span>${it.name}</span><span style="color:var(--muted);">▶</span></div>`;
+        } else {
+          const sub = new Array(it.maker, it.cat, it.type, it.weight).filter(Boolean).join(' / ');
+          html += `<div class="picker-item" onclick="selectLure('${it.id}')"><div><div style="font-weight:700;">${it.name}</div><div style="font-size:12px;color:var(--muted);">${sub}</div></div></div>`;
+        }
+      });
+    }
+  });
+  listEl.innerHTML = html;
+  barEl.innerHTML = KANA_ROWS.map(r => `<button type="button" onclick="scrollToGroup('${r.label}')">${r.label}</button>`).join('');
+}
+
+function scrollToGroup(label) {
+  const el = document.getElementById('grp-' + label);
+  if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function selectMaker(maker) {
+  selectedMaker = maker;
+  document.getElementById('selected-maker-label').textContent = maker || 'メーカーを選択（すべて）';
+  selectedLureObj = null;
+  document.getElementById('selected-lure-label').textContent = 'ルアーを選択してください';
+  closeAlphaPicker();
+}
+
+async function selectLure(id) {
+  if (!id) {
+    selectedLureObj = null;
+    document.getElementById('selected-lure-label').textContent = 'ルアーを選択してください';
+    closeAlphaPicker();
+    return;
+  }
+  const lures = await dbGetMeta('lures') || new Array();
+  const l = lures.find(x => x.id === id);
+  if (l) {
+    selectedLureObj = l;
+    selectedMaker = l.maker;
+    document.getElementById('selected-maker-label').textContent = l.maker;
+    document.getElementById('selected-lure-label').textContent = new Array(l.maker, l.name, l.cat, l.type, l.weight).filter(Boolean).join(' ');
+  }
+  closeAlphaPicker();
+}
+
+async function openLureAddModal() {
+  currentPhotoData.aiLure = null;
+  document.getElementById('ai-lure-preview').innerHTML = '📷 ルアーを撮影 / 選択してAI判別';
+  document.getElementById('ai-lure-status').textContent = '';
+  const makers = await dbGetMeta('makers') || new Array();
+  document.getElementById('maker-datalist').innerHTML = makers.map(m => `<option value="${m}">`).join('');
+  document.getElementById('new-lure-maker').value = '';
+  document.getElementById('new-lure-name').value = '';
+  document.getElementById('new-lure-cat').value = '';
+  document.getElementById('new-lure-type').value = '';
+  document.getElementById('new-lure-weight').value = '';
+  document.getElementById('lure-add-modal').classList.add('open');
+}
+function closeLureAddModal() { document.getElementById('lure-add-modal').classList.remove('open'); }
+
+async function saveNewLure() {
+  const maker = document.getElementById('new-lure-maker').value.trim();
+  const name = document.getElementById('new-lure-name').value.trim();
+  if (!maker || !name) return alert('メーカー名とルアー名称は必須です');
+  const makers = await dbGetMeta('makers') || new Array();
+  if (!makers.includes(maker)) { makers.push(maker); await dbPut('meta', { key: 'makers', value: makers }); }
+  const newItem = {
+    id: 'lure_' + Date.now(), maker, name,
+    cat: document.getElementById('new-lure-cat').value,
+    type: document.getElementById('new-lure-type').value,
+    weight: document.getElementById('new-lure-weight').value
+  };
+  const lures = await dbGetMeta('lures') || new Array();
+  lures.push(newItem);
+  await dbPut('meta', { key: 'lures', value: lures });
+  closeLureAddModal();
+  renderTackleList();
+}
+
+async function deleteLure(id) {
+  if (!confirm('このルアーを削除しますか？')) return;
+  const lures = (await dbGetMeta('lures') || new Array()).filter(l => l.id !== id);
+  await dbPut('meta', { key: 'lures', value: lures });
+  renderTackleList();
+}
+async function openCatchForm(tripId, editObj) {
+  initScrollSelects();
+  const trips = (await dbGetAll('trips')).sort((a, b) => b.startedAt.localeCompare(a.startedAt));
+  document.getElementById('catch-trip-select').innerHTML = trips.map(t => `<option value="${t.id}" ${t.id === tripId ? 'selected' : ''}>${t.startedAt.replace('T',' ')} (${t.placeName || '場所未設定'})</option>`).join('');
+
+  const tk = await dbGetAll('tackle');
+  document.getElementById('catch-set-select').innerHTML = `<option value="">-- セットから選択（任意） --</option>` + tk.filter(t => t.type === 'set').map(s => `<option value="${s.id}">${s.name}</option>`).join('');
+  document.getElementById('catch-rod-select').innerHTML = `<option value="">未選択</option>` + tk.filter(t => t.type === 'rod').map(r => `<option value="${r.id}">${r.name}</option>`).join('');
+  document.getElementById('catch-reel-select').innerHTML = `<option value="">未選択</option>` + tk.filter(t => t.type === 'reel').map(r => `<option value="${r.id}">${r.name}</option>`).join('');
+  document.getElementById('catch-line-select').innerHTML = `<option value="">未選択</option>` + tk.filter(t => t.type === 'line').map(l => `<option value="${l.id}">${l.name}</option>`).join('');
+  await reloadMasters();
+
+  if (editObj) {
+    document.getElementById('edit-catch-id').value = editObj.id;
+    document.getElementById('catch-trip-select').value = editObj.tripId;
+    document.getElementById('catch-coords').value = editObj.coords || '';
+    document.getElementById('catch-geo-status').textContent = '編集中';
+    currentPhotoData.fish = editObj.fishPhoto || null;
+    currentPhotoData.lure = editObj.lurePhoto || null;
+    document.getElementById('fish-photo-preview').innerHTML = editObj.fishPhoto ? `<img src="${editObj.fishPhoto}">` : '🐟 魚の写真';
+    document.getElementById('lure-photo-preview').innerHTML = editObj.lurePhoto ? `<img src="${editObj.lurePhoto}">` : '🪝 ルアー/リグ';
+    selectedLureObj = editObj.lureObj || null;
+    selectedMaker = selectedLureObj ? selectedLureObj.maker : '';
+    document.getElementById('selected-maker-label').textContent = selectedMaker || 'メーカーを選択（すべて）';
+    document.getElementById('selected-lure-label').textContent = editObj.lureSnapshot || 'ルアーを選択してください';
+    document.getElementById('catch-hook-select').value = editObj.hookName || '';
+    document.getElementById('catch-rig-select').value = editObj.rigName || '';
+    document.getElementById('catch-species-select').value = editObj.species || '';
+    document.getElementById('catch-length-select').value = editObj.lengthCm || '';
+    showScreen('catch');
+  } else {
+    document.getElementById('edit-catch-id').value = '';
+    document.getElementById('catch-coords').value = '';
+    currentPhotoData.fish = currentPhotoData.lure = null;
+    selectedMaker = ''; selectedLureObj = null;
+    document.getElementById('selected-maker-label').textContent = 'メーカーを選択（すべて）';
+    document.getElementById('selected-lure-label').textContent = 'ルアーを選択してください';
+    document.getElementById('fish-photo-preview').innerHTML = '🐟 魚の写真';
+    document.getElementById('lure-photo-preview').innerHTML = '🪝 ルアー/リグ';
+    showScreen('catch');
+    fetchCatchCoords();
+  }
+}
+
+async function applyTackleSet(id) {
+  const s = (await dbGetAll('tackle')).find(t => t.id === id);
+  if (s) { if (s.rodId) document.getElementById('catch-rod-select').value = s.rodId; if (s.reelId) document.getElementById('catch-reel-select').value = s.reelId; if (s.lineId) document.getElementById('catch-line-select').value = s.lineId; }
+}
+
+async function reloadMasters() {
+  document.getElementById('catch-hook-select').innerHTML = `<option value="">未選択</option>` + (await dbGetMeta('hooks') || new Array()).map(h => `<option value="${h}">${h}</option>`).join('');
+  document.getElementById('catch-rig-select').innerHTML = `<option value="">未選択</option>` + (await dbGetMeta('rigs') || new Array()).map(r => `<option value="${r}">${r}</option>`).join('');
+  document.getElementById('catch-species-select').innerHTML = `<option value="">未選択</option>` + (await dbGetMeta('species') || new Array()).map(s => `<option value="${s}">${s}</option>`).join('');
+}
+
+async function quickAddMaster(type) {
+  const labels = { hook: 'フック', rig: 'リグ', species: '魚種' };
+  const keys = { hook: 'hooks', rig: 'rigs', species: 'species' };
+  const name = prompt(`新しい${labels[type]}名`);
+  if (!name || !name.trim()) return;
+  const list = await dbGetMeta(keys[type]) || new Array();
+  if (!list.includes(name.trim())) { list.push(name.trim()); await dbPut('meta', { key: keys[type], value: list }); }
+  await reloadMasters(); document.getElementById(`catch-${type}-select`).value = name.trim();
+}
+
+async function saveCatch() {
+  const tripId = document.getElementById('catch-trip-select').value;
+  if (!tripId) return alert('先に釣行を作成してください');
+  const trip = (await dbGetAll('trips')).find(t => t.id === tripId);
+  const getTxt = id => { const el = document.getElementById(id); return el.value ? el.options[el.selectedIndex].text : ''; };
+  const editId = document.getElementById('edit-catch-id').value;
+  let caughtAt = '';
+  let tackleSnap = new Array(getTxt('catch-rod-select'), getTxt('catch-reel-select'), getTxt('catch-line-select')).filter(Boolean).join(' / ');
+  if (editId) {
+    const old = (await dbGetAll('catches')).find(x => x.id === editId);
+    if (old) { caughtAt = old.caughtAt; if (!tackleSnap) tackleSnap = old.tackleSnapshot; }
+  } else {
+    const now = new Date(); now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+    caughtAt = trip.startedAt.slice(0,10) + 'T' + now.toISOString().slice(11,16);
+  }
+  const lureSnap = selectedLureObj ? new Array(selectedLureObj.maker, selectedLureObj.name, selectedLureObj.cat, selectedLureObj.type, selectedLureObj.weight).filter(Boolean).join(' ') : (document.getElementById('selected-lure-label').textContent !== 'ルアーを選択してください' ? document.getElementById('selected-lure-label').textContent : '');
+  await dbPut('catches', { id: editId || ('catch_' + Date.now()), tripId, caughtAt, coords: document.getElementById('catch-coords').value, fishPhoto: currentPhotoData.fish, lurePhoto: currentPhotoData.lure, tackleSnapshot: tackleSnap, lureSnapshot: lureSnap, lureObj: selectedLureObj, hookName: document.getElementById('catch-hook-select').value, rigName: document.getElementById('catch-rig-select').value, species: document.getElementById('catch-species-select').value, lengthCm: document.getElementById('catch-length-select').value });
+  if (editId) openDayDetail(caughtAt.slice(0,10)); else showScreen('home');
+}
+
+async function renderGlobalMap() {
+  if (typeof L === 'undefined') {
+    if (!document.getElementById('leaflet-css')) {
+      const l = document.createElement('link'); l.id = 'leaflet-css'; l.rel = 'stylesheet';
+      l.href = 'https://' + new Array('unpkg', 'com').join('.') + '/leaflet@1.9.4/dist/leaflet.css';
+      document.head.appendChild(l);
+    }
+    const s = document.createElement('script');
+    s.src = 'https://' + new Array('unpkg', 'com').join('.') + '/leaflet@1.9.4/dist/leaflet.js';
+    s.onload = () => renderGlobalMap();
+    document.head.appendChild(s);
+    return;
+  }
+  const trips = await dbGetAll('trips'), catches = await dbGetAll('catches'), pts = new Array();
+  trips.forEach(t => {
+    const c = (t.coords || '').split(',').map(x => parseFloat(x.trim()));
+    if (c.length === 2 && !isNaN(c.at(0)) && !isNaN(c.at(1))) pts.push({ lat: c.at(0), lng: c.at(1), type: 'trip', title: `【釣行開始】${t.placeName || '場所未設定'}`, desc: `${t.startedAt.replace('T',' ')}<br>${t.weather || ''} ${t.tempC ? t.tempC + '℃' : ''}` });
+  });
+  catches.forEach(ca => {
+    const c = (ca.coords || '').split(',').map(x => parseFloat(x.trim()));
+    if (c.length === 2 && !isNaN(c.at(0)) && !isNaN(c.at(1))) pts.push({ lat: c.at(0), lng: c.at(1), type: 'catch', title: `🐟 ${ca.species || '釣果'} ${ca.lengthCm ? ca.lengthCm + 'cm' : ''}`, desc: `${ca.caughtAt.replace('T',' ')}<br>${ca.lureSnapshot || ca.rigName || ''}` });
+  });
+  if (globalMapObj) { globalMapObj.remove(); globalMapObj = null; }
+  const center = pts.length > 0 ? new Array(pts.at(-1).lat, pts.at(-1).lng) : new Array(35.6812, 139.7671);
+  globalMapObj = L.map('global-map').setView(center, pts.length > 0 ? 14 : 6);
+  const tileHost = new Array('{s}', 'tile', 'openstreetmap', 'org').join('.');
+  L.tileLayer(`https://${tileHost}/{z}/{x}/{y}.png`, { attribution: '© OpenStreetMap' }).addTo(globalMapObj);
+  const bounds = new Array();
+  pts.forEach(p => {
+    const color = p.type === 'catch' ? '#16a34a' : '#2563eb';
+    const marker = L.circleMarker(new Array(p.lat, p.lng), { radius: 9, fillColor: color, color: '#fff', weight: 2, opacity: 1, fillOpacity: 0.9 }).addTo(globalMapObj);
+    marker.bindPopup(`<strong>${p.title}</strong><br><span style="font-size:12px;">${p.desc}</span>`);
+    bounds.push(new Array(p.lat, p.lng));
+  });
+  if (bounds.length > 1) globalMapObj.fitBounds(bounds, { padding: [30, 30] });
+}
+function getJpHoliday(y, m, d) {
+  const fixed = { '1-1': '元日', '2-11': '建国記念', '2-23': '天皇誕生', '4-29': '昭和の日', '5-3': '憲法記念', '5-4': 'みどり', '5-5': 'こどもの日', '8-11': '山の日', '11-3': '文化の日', '11-23': '勤労感謝' };
+  const key = `${m}-${d}`;
+  if (fixed[key]) return fixed[key];
+  const dow = new Date(y, m - 1, d).getDay();
+  const nth = Math.floor((d - 1) / 7) + 1;
+  if (m === 1 && dow === 1 && nth === 2) return '成人の日';
+  if (m === 7 && dow === 1 && nth === 3) return '海の日';
+  if (m === 9 && dow === 1 && nth === 3) return '敬老の日';
+  if (m === 10 && dow === 1 && nth === 2) return 'スポーツ';
+  const shunbun = Math.floor(20.8431 + 0.242194 * (y - 1980) - Math.floor((y - 1980) / 4));
+  if (m === 3 && d === shunbun) return '春分の日';
+  const shubun = Math.floor(23.2488 + 0.242194 * (y - 1980) - Math.floor((y - 1980) / 4));
+  if (m === 9 && d === shubun) return '秋分の日';
+  if (dow === 1 && d > 1) {
+    const prev = getJpHoliday(y, m, d - 1);
+    if (prev && prev !== '振替休日') return '振替休日';
+  }
+  return '';
+}
+
+async function toggleWeekStart() {
+  weekStartsMonday = !weekStartsMonday;
+  await dbPut('meta', { key: 'weekStartsMonday', value: weekStartsMonday });
+  renderCalendar();
+}
+
+async function renderCalendar() {
+  document.getElementById('cal-month-label').textContent = `${calYear}年 ${calMonth + 1}月`;
+  document.getElementById('week-start-btn').textContent = weekStartsMonday ? '月曜始まり（切替）' : '日曜始まり（切替）';
+  const trips = await dbGetAll('trips'), catches = await dbGetAll('catches');
+  const firstDow = new Date(calYear, calMonth, 1).getDay();
+  const offset = weekStartsMonday ? (firstDow === 0 ? 6 : firstDow - 1) : firstDow;
+  const last = new Date(calYear, calMonth + 1, 0).getDate();
+  const now = new Date(); now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+  const todayStr = now.toISOString().slice(0, 10);
+
+  const dows = weekStartsMonday ? new Array('月','火','水','木','金','土','日') : new Array('日','月','火','水','木','金','土');
+  let html = dows.map(d => `<div class="cal-dow ${d==='日'?'sun':d==='土'?'sat':''}">${d}</div>`).join('') + '<div class="cal-cell empty"></div>'.repeat(offset);
+
+  for (let d = 1; d <= last; d++) {
+    const ds = `${calYear}-${String(calMonth + 1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const dc = catches.filter(c => c.caughtAt.startsWith(ds)), dt = trips.filter(t => t.startedAt.startsWith(ds));
+    const hol = getJpHoliday(calYear, calMonth + 1, d);
+    const cls = (dc.length > 0 ? 'caught ' : dt.length > 0 ? 'skunk ' : '') + (ds === todayStr ? 'today ' : '') + (hol ? 'holiday' : '');
+    const bdg = dc.length > 0 ? `<span class="badge badge-caught">🐟${dc.length}</span>` : dt.length > 0 ? `<span class="badge badge-skunk">ボウズ</span>` : '';
+    const holTag = hol ? `<span class="hol-name">${hol}</span>` : '';
+    html += `<div class="cal-cell ${cls}" onclick="onCalendarDayClick('${ds}')"><span class="day-num">${d}</span>${holTag}${bdg}</div>`;
+  }
+  document.getElementById('cal-grid').innerHTML = html;
+}
+function changeMonth(d) { calMonth += d; if (calMonth < 0) { calMonth = 11; calYear--; } if (calMonth > 11) { calMonth = 0; calYear++; } renderCalendar(); }
+
+async function onCalendarDayClick(ds) {
+  const trips = (await dbGetAll('trips')).filter(t => t.startedAt.startsWith(ds));
+  if (trips.length === 0) {
+    openStartTrip(null, ds);
+  } else {
+    openDayDetail(ds);
+  }
+}
+
+async function openDayDetail(ds) {
+  selectedDetailDate = ds; document.getElementById('detail-date-title').textContent = ds;
+  const trips = (await dbGetAll('trips')).filter(t => t.startedAt.startsWith(ds)), catches = (await dbGetAll('catches')).filter(c => c.caughtAt.startsWith(ds));
+  document.getElementById('day-detail-content').innerHTML = trips.length === 0 ? `<div class="card" style="text-align:center;color:var(--muted);">この日の記録はありません</div>` : trips.map(t => {
+    const tc = catches.filter(c => c.tripId === t.id);
+    const env = new Array(t.weather, t.tempC ? `気温${t.tempC}℃` : '', t.wind ? `風${t.wind}m/s` : '', t.pressure ? `${t.pressure}hPa` : '', t.waterTemp ? `水温${t.waterTemp}℃` : '').filter(Boolean).join(' ／ ');
+    return `<div class="card"><div class="row-between"><strong>${t.placeName || '場所名未設定'}</strong><div style="display:flex;gap:4px;"><button class="btn btn-secondary btn-sm" onclick="editTripById('${t.id}')">編集</button><button class="btn btn-danger btn-sm" onclick="deleteTrip('${t.id}')">削除</button></div></div><div style="font-size:12px;color:var(--muted);margin:4px 0;">${t.startedAt.slice(11,16)}開始 ${env ? '｜ ' + env : ''}</div>${t.spotPhoto ? `<img src="${t.spotPhoto}" onclick="openPhotoZoom(this.src)" style="width:100%;max-height:180px;object-fit:cover;border-radius:8px;margin:8px 0;cursor:zoom-in;">` : ''}${t.memo ? `<div style="font-size:13px;background:#f1f5f9;padding:8px;border-radius:6px;margin-bottom:8px;">${t.memo}</div>` : ''}<hr style="border:none;border-top:1px solid var(--border);margin:10px 0;">${tc.length === 0 ? `<div style="color:var(--blue);font-weight:700;font-size:14px;">釣果なし（ボウズ）</div>` : tc.map(c => `<div style="background:#f8fafc;padding:10px;border-radius:8px;margin-bottom:8px;border:1px solid var(--border);"><div class="row-between"><strong>🐟 ${c.species || '魚種未入力'} ${c.lengthCm ? c.lengthCm + 'cm' : ''}</strong><div style="display:flex;gap:4px;"><button class="btn btn-secondary btn-sm" onclick="editCatchById('${c.id}')">編集</button><button class="btn btn-danger btn-sm" onclick="deleteCatch('${c.id}')">削除</button></div></div>${c.lureSnapshot ? `<div style="font-size:12px;color:var(--primary);font-weight:700;margin-top:4px;">ルアー: ${c.lureSnapshot}</div>` : ''}<div style="font-size:12px;color:var(--primary);margin-top:2px;">リグ: ${c.rigName || '-'} ／ フック: ${c.hookName || '-'}</div>${c.tackleSnapshot ? `<div style="font-size:12px;color:var(--muted);">タックル: ${c.tackleSnapshot}</div>` : ''}<div style="display:flex;gap:8px;margin-top:6px;">${c.fishPhoto ? `<img src="${c.fishPhoto}" onclick="openPhotoZoom(this.src)" class="thumb">` : ''}${c.lurePhoto ? `<img src="${c.lurePhoto}" onclick="openPhotoZoom(this.src)" class="thumb">` : ''}</div></div>`).join('')}</div>`;
+  }).join('');
+  showScreen('day-detail');
+}
+
+async function editTripById(id) { const t = (await dbGetAll('trips')).find(x => x.id === id); if (t) openStartTrip(t); }
+async function editCatchById(id) { const c = (await dbGetAll('catches')).find(x => x.id === id); if (c) openCatchForm(c.tripId, c); }
+
+async function openCatchForDate() {
+  const trips = (await dbGetAll('trips')).filter(t => t.startedAt.startsWith(selectedDetailDate));
+  if (trips.length === 0) openStartTrip(null, selectedDetailDate); else openCatchForm(trips.at(0).id);
+}
+async function deleteTrip(id) {
+  if (!confirm('この釣行記録と紐づく釣果をすべて削除しますか？')) return;
+  for (const c of await dbGetAll('catches')) { if (c.tripId === id) await dbDelete('catches', c.id); }
+  await dbDelete('trips', id); openDayDetail(selectedDetailDate);
+}
+async function deleteCatch(id) { if (confirm('この釣果を削除しますか？')) { await dbDelete('catches', id); openDayDetail(selectedDetailDate); } }
+
+function switchTackleTab(type, btn) {
+  currentTackleTab = type;
+  document.querySelectorAll('.sub-tab').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('tackle-add-btn').textContent = type === 'lure' ? '＋ 新しいルアーを登録（AI判別可）' : '＋ 新しく登録する';
+  renderTackleList();
+}
+async function renderTackleList() {
+  if (currentTackleTab === 'lure') {
+    const lures = await dbGetMeta('lures') || new Array();
+    document.getElementById('tackle-list').innerHTML = lures.length === 0
+      ? `<div class="card" style="text-align:center;color:var(--muted);font-size:13px;">まだ登録ルアーがありません</div>`
+      : lures.map(l => `<div class="card row-between"><div><div style="font-weight:700;">${l.maker} ${l.name}</div><div style="font-size:12px;color:var(--muted);">${new Array(l.cat, l.type, l.weight).filter(Boolean).join(' / ')}</div></div><button class="btn btn-danger btn-sm" onclick="deleteLure('${l.id}')">削除</button></div>`).join('');
+    return;
+  }
+  const all = await dbGetAll('tackle');
+  const list = all.filter(t => t.type === currentTackleTab);
+  const findName = (id) => { const f = all.find(x => x.id === id); return f ? f.name : ''; };
+  document.getElementById('tackle-list').innerHTML = list.length === 0
+    ? `<div class="card" style="text-align:center;color:var(--muted);font-size:13px;">まだ登録がありません</div>`
+    : list.map(i => {
+      let detail = i.spec || '';
+      if (i.type === 'set') {
+        const parts = new Array(
+          i.rodId ? `ロッド: ${findName(i.rodId) || '削除済'}` : '',
+          i.reelId ? `リール: ${findName(i.reelId) || '削除済'}` : '',
+          i.lineId ? `ライン: ${findName(i.lineId) || '削除済'}` : ''
+        ).filter(Boolean);
+        detail = parts.length > 0 ? parts.join('<br>') : 'パーツ未選択';
+      }
+      return `<div class="card row-between"><div><div style="font-weight:700;margin-bottom:3px;">${i.name}</div><div style="font-size:12px;color:var(--muted);line-height:1.4;">${detail}</div></div><button class="btn btn-danger btn-sm" onclick="deleteTackle('${i.id}')">削除</button></div>`;
+    }).join('');
+}
+async function openTackleModal() {
+  if (currentTackleTab === 'lure') { openLureAddModal(); return; }
+  const box = document.getElementById('tackle-form-fields');
+  if (currentTackleTab === 'set') {
+    const tk = await dbGetAll('tackle');
+    box.innerHTML = `<label class="label">セット名</label><input type="text" id="tk-name" placeholder="例: ベイトフィネス"><label class="label">ロッド</label><select id="tk-rod"><option value="">未選択</option>${tk.filter(t=>t.type==='rod').map(r=>`<option value="${r.id}">${r.name}</option>`).join('')}</select><label class="label">リール</label><select id="tk-reel"><option value="">未選択</option>${tk.filter(t=>t.type==='reel').map(r=>`<option value="${r.id}">${r.name}</option>`).join('')}</select><label class="label">ライン</label><select id="tk-line"><option value="">未選択</option>${tk.filter(t=>t.type==='line').map(l=>`<option value="${l.id}">${l.name}</option>`).join('')}</select>`;
+  } else {
+    box.innerHTML = `<label class="label">名称</label><input type="text" id="tk-name"><label class="label">スペック・種類（任意）</label><input type="text" id="tk-spec">`;
+  }
+  showScreen('tackle-form');
+}
+async function saveTackleItem() {
+  const name = document.getElementById('tk-name').value.trim(); if (!name) return alert('名称を入力してください');
+  const item = { id: 'tk_' + Date.now(), type: currentTackleTab, name };
+  if (currentTackleTab === 'set') { item.rodId = document.getElementById('tk-rod').value; item.reelId = document.getElementById('tk-reel').value; item.lineId = document.getElementById('tk-line').value; }
+  else item.spec = document.getElementById('tk-spec').value.trim();
+  await dbPut('tackle', item); showScreen('tackle');
+}
+async function deleteTackle(id) { if (confirm('削除しますか？')) { await dbDelete('tackle', id); renderTackleList(); } }
+
+async function toggleDirectCamSetting() {
+  const cur = !!(await dbGetMeta('directCamMode'));
+  await dbPut('meta', { key: 'directCamMode', value: !cur });
+  renderSettings();
+}
+
+async function renderSettings() {
+  const dc = !!(await dbGetMeta('directCamMode'));
+  const btn = document.getElementById('direct-cam-toggle-btn');
+  btn.textContent = dc ? '現在：ON（起動時ダイレクトカメラ）' : '現在：OFF（通常ホーム起動）';
+  btn.className = dc ? 'btn btn-primary' : 'btn btn-secondary';
+
+  const makers = await dbGetMeta('makers') || new Array();
+  document.getElementById('maker-master-list').innerHTML = makers.map(m => `<span class="chip">${m}<button onclick="removeMakerMaster('${m.replace(/'/g, "\\'")}')">×</button></span>`).join('');
+  document.getElementById('species-master-list').innerHTML = (await dbGetMeta('species') || new Array()).map(s => `<span class="chip">${s}<button onclick="removeMaster('species','${s}')">×</button></span>`).join('');
+  document.getElementById('hook-master-list').innerHTML = (await dbGetMeta('hooks') || new Array()).map(h => `<span class="chip">${h}<button onclick="removeMaster('hook','${h}')">×</button></span>`).join('');
+  document.getElementById('rig-master-list').innerHTML = (await dbGetMeta('rigs') || new Array()).map(r => `<span class="chip">${r}<button onclick="removeMaster('rig','${r}')">×</button></span>`).join('');
+}
+async function addMakerMaster() {
+  const inp = document.getElementById('new-maker-name'), val = inp.value.trim(); if (!val) return;
+  const list = await dbGetMeta('makers') || new Array();
+  if (!list.includes(val)) { list.push(val); await dbPut('meta', { key: 'makers', value: list }); }
+  inp.value = ''; renderSettings();
+}
+async function removeMakerMaster(val) {
+  const list = (await dbGetMeta('makers') || new Array()).filter(x => x !== val);
+  await dbPut('meta', { key: 'makers', value: list }); renderSettings();
+}
+async function addMaster(type) {
+  const keys = { hook: 'hooks', rig: 'rigs', species: 'species' };
+  const inp = document.getElementById(`new-${type}-name`), val = inp.value.trim(); if (!val) return;
+  const list = await dbGetMeta(keys[type]) || new Array();
+  if (!list.includes(val)) { list.push(val); await dbPut('meta', { key: keys[type], value: list }); }
+  inp.value = ''; renderSettings();
+}
+async function removeMaster(type, val) {
+  const keys = { hook: 'hooks', rig: 'rigs', species: 'species' };
+  await dbPut('meta', { key: keys[type], value: (await dbGetMeta(keys[type]) || new Array()).filter(x => x !== val) }); renderSettings();
+}
+async function exportBackup() {
+  const data = { trips: await dbGetAll('trips'), catches: await dbGetAll('catches'), tackle: await dbGetAll('tackle'), hooks: await dbGetMeta('hooks'), rigs: await dbGetMeta('rigs'), species: await dbGetMeta('species'), lures: await dbGetMeta('lures'), makers: await dbGetMeta('makers'), places: await dbGetMeta('places') };
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: 'application/json' })); a.download = `fishing-log-${new Date().toISOString().slice(0,10)}.json`; a.click();
+}
+function importBackup(inp) {
+  const f = inp.files.item(0); if (!f) return;
+  const r = new FileReader();
+  r.onload = async (e) => {
+    try {
+      const d = JSON.parse(e.target.result);
+      for (const t of (d.trips || new Array())) await dbPut('trips', t);
+      for (const c of (d.catches || new Array())) await dbPut('catches', c);
+      for (const tk of (d.tackle || new Array())) await dbPut('tackle', tk);
+      if (d.hooks) await dbPut('meta', { key: 'hooks', value: d.hooks });
+      if (d.rigs) await dbPut('meta', { key: 'rigs', value: d.rigs });
+      if (d.species) await dbPut('meta', { key: 'species', value: d.species });
+      if (d.lures) await dbPut('meta', { key: 'lures', value: d.lures });
+      if (d.makers) await dbPut('meta', { key: 'makers', value: d.makers });
+      if (d.places) await dbPut('meta', { key: 'places', value: d.places });
+      alert('復元完了！'); renderSettings();
+    } catch { alert('読み込み失敗'); }
+  };
+  r.readAsText(f);
+}
+
+(async () => {
+  await initDB();
+  await ensureMasters();
+  const validTripIds = new Set((await dbGetAll('trips')).map(t => t.id));
+  for (const c of await dbGetAll('catches')) { if (!validTripIds.has(c.tripId)) await dbDelete('catches', c.id); }
+  const trips = await dbGetAll('trips');
+  const active = trips.find(t => !t.endedAt);
+  const dc = !!(await dbGetMeta('directCamMode'));
+  if (dc && !active) document.getElementById('direct-cam-overlay').classList.add('open');
+  renderHome();
+})();
+</script>
+</body>
+</html>
