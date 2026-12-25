@@ -174,7 +174,7 @@
       <input type="hidden" id="edit-catch-id">
       <label class="label">紐づく釣行</label><select id="catch-trip-select"></select>
       <label class="label">釣れた場所のGPS座標（高精度自動取得）</label>
-      <div class="row-between"><input type="text" id="catch-coords" placeholder="釣れた場所の緯度, 経度"><button type="button" class="btn btn-secondary btn-sm" onclick="fetchCatchCoords()">現在地取得</button></div>
+      <div class="row-between"><input type="text" id="catch-coords" placeholder="釣れた場所の緯度, 経度"><button type="button" class="btn btn-secondary btn-sm" onclick="copyTripCoordsToCatch()">釣行地点</button><button type="button" class="btn btn-secondary btn-sm" onclick="fetchCatchCoords()">現在地</button></div>
       <span id="catch-geo-status" style="font-size:11px; color:var(--muted);"></span>
       <label class="label">写真（どちらか片方でもOK）</label>
       <div class="grid-2">
@@ -669,6 +669,12 @@ async function handleImageUpload(input, type) {
     } else {
       st.textContent = "※写真に日時・GPSデータが含まれていないため手入力・再取得をご利用ください";
     }
+  } else if (type === "fish" || type === "lure") {
+    const exif = await readExifData(file);
+    if (exif.coords) {
+      document.getElementById("catch-coords").value = exif.coords;
+      document.getElementById("catch-geo-status").textContent = "📷 写真の撮影場所GPSを自動反映しました！";
+    }
   }
   const reader = new FileReader();
   reader.onload = (e) => {
@@ -772,6 +778,17 @@ function fetchGeoAndWeather() {
     document.getElementById('trip-coords').value = `${lat}, ${lng}`;
     await fetchWeatherForDateAndCoords();
   }, () => { st.textContent = '位置情報が許可されませんでした（空欄で保存可）'; }, { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 });
+}
+
+async function copyTripCoordsToCatch() {
+  const tid = document.getElementById('catch-trip-select').value;
+  const t = (await dbGetAll('trips')).find(x => x.id === tid);
+  if (t && t.coords) {
+    document.getElementById('catch-coords').value = t.coords;
+    document.getElementById('catch-geo-status').textContent = '釣行開始地点の座標を反映しました';
+  } else {
+    alert('この釣行には座標が登録されていません');
+  }
 }
 
 function fetchCatchCoords() {
@@ -1076,8 +1093,21 @@ async function openCatchForm(tripId, editObj) {
     document.getElementById('selected-lure-label').textContent = 'ルアーを選択してください';
     document.getElementById('fish-photo-preview').innerHTML = '🐟 魚の写真';
     document.getElementById('lure-photo-preview').innerHTML = '🪝 ルアー/リグ';
+    const selTrip = trips.find(x => x.id === tripId);
+    const now = new Date(); now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+    const todayStr = now.toISOString().slice(0, 10);
+    const isPastTrip = selTrip && selTrip.startedAt.slice(0, 10) < todayStr;
     showScreen('catch');
-    fetchCatchCoords();
+    if (isPastTrip) {
+      if (selTrip.coords) {
+        document.getElementById('catch-coords').value = selTrip.coords;
+        document.getElementById('catch-geo-status').textContent = '過去釣行のため釣行開始地点の座標をセットしました（魚の写真を入れると撮影地点に自動更新）';
+      } else {
+        document.getElementById('catch-geo-status').textContent = '過去釣行のため現在地自動取得をスキップしました（写真または手入力可）';
+      }
+    } else {
+      fetchCatchCoords();
+    }
   }
 }
 
