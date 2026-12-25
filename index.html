@@ -501,89 +501,95 @@ function cancelEditOrHome() {
 
 async function readExifData(file) {
   return new Promise((resolve) => {
+    const res = { date: null, coords: null };
+    if (file.lastModified) {
+      const d = new Date(file.lastModified);
+      if (!isNaN(d) && Math.abs(Date.now() - d.getTime()) > 60000) {
+        const local = new Date(d.getTime() - d.getTimezoneOffset() * 60000);
+        res.date = local.toISOString().slice(0, 16);
+      }
+    }
     const reader = new FileReader();
     reader.onload = (e) => {
-      const res = { date: null, coords: null };
       try {
-        const view = new DataView(e.target.result);
-        if (view.getUint16(0, false) !== 0xFFD8) return resolve(res);
-        let offset = 2, len = view.byteLength;
-        while (offset < len) {
-          if (offset + 4 > len) break;
-          const marker = view.getUint16(offset, false);
-          offset += 2;
-          if (marker === 0xFFE1) {
-            if (view.getUint32(offset + 2, false) !== 0x45786966) break;
-            const tiffStart = offset + 8;
-            const little = view.getUint16(tiffStart, false) === 0x4949;
-            const ifd0Offset = tiffStart + view.getUint32(tiffStart + 4, little);
-            const parseIFD = (dirOffset) => {
-              const map = {};
-              if (dirOffset + 2 > len) return map;
-              const count = view.getUint16(dirOffset, little);
-              for (let i = 0; i < count; i++) {
-                const entry = dirOffset + 2 + i * 12;
-                if (entry + 12 > len) break;
-                const tag = view.getUint16(entry, little);
-                const type = view.getUint16(entry + 2, little);
-                const num = view.getUint32(entry + 4, little);
-                const valField = entry + 8;
-                const valOffset = (type === 2 && num <= 4) || (type === 3 && num <= 2) || (type === 4 && num === 1) ? valField : tiffStart + view.getUint32(valField, little);
-                map[tag] = { type, num, valOffset };
-              }
-              return map;
-            };
-            const readStr = (info) => {
-              if (!info || info.valOffset + info.num > len) return "";
-              let out = "";
-              for (let c = 0; c < info.num - 1; c++) out += String.fromCharCode(view.getUint8(info.valOffset + c));
-              return out;
-            };
-            const readRationals = (info) => {
-              if (!info || info.valOffset + info.num * 8 > len) return null;
-              const arr = new Array();
-              for (let n = 0; n < info.num; n++) {
-                const numVal = view.getUint32(info.valOffset + n * 8, little);
-                const denVal = view.getUint32(info.valOffset + n * 8 + 4, little);
-                arr.push(denVal ? numVal / denVal : 0);
-              }
-              return arr;
-            };
-
-            const ifd0 = parseIFD(ifd0Offset);
-            let dtStr = readStr(ifd0[0x0132]);
-            if (ifd0[0x8769]) {
-              const exifSub = parseIFD(tiffStart + view.getUint32(ifd0[0x8769].valOffset, little));
-              dtStr = readStr(exifSub[0x9003]) || readStr(exifSub[0x9004]) || dtStr;
-            }
-            if (dtStr && dtStr.length >= 16 && dtStr.charAt(4) === ":" && dtStr.charAt(7) === ":") {
-              res.date = dtStr.slice(0, 4) + "-" + dtStr.slice(5, 7) + "-" + dtStr.slice(8, 10) + "T" + dtStr.slice(11, 16);
-            }
-            if (ifd0[0x8825]) {
-              const gps = parseIFD(tiffStart + view.getUint32(ifd0[0x8825].valOffset, little));
-              const latRef = readStr(gps[0x0001]);
-              const latArr = readRationals(gps[0x0002]);
-              const lngRef = readStr(gps[0x0003]);
-              const lngArr = readRationals(gps[0x0004]);
-              if (latArr && latArr.length === 3 && lngArr && lngArr.length === 3) {
-                let lat = latArr.at(0) + latArr.at(1) / 60 + latArr.at(2) / 3600;
-                let lng = lngArr.at(0) + lngArr.at(1) / 60 + lngArr.at(2) / 3600;
-                if (latRef === "S") lat = -lat;
-                if (lngRef === "W") lng = -lng;
-                if (!isNaN(lat) && !isNaN(lng) && (lat !== 0 || lng !== 0)) {
-                  res.coords = lat.toFixed(6) + ", " + lng.toFixed(6);
-                }
-              }
-            }
+        const buf = e.target.result;
+        const bytes = new Uint8Array(buf);
+        const view = new DataView(buf);
+        let tiffStart = -1;
+        for (let i = 0; i < bytes.length - 10; i++) {
+          if (bytes[i] === 0x45 && bytes[i+1] === 0x78 && bytes[i+2] === 0x69 && bytes[i+3] === 0x66 && bytes[i+4] === 0x00 && bytes[i+5] === 0x00) {
+            tiffStart = i + 6;
             break;
-          } else if ((marker & 0xFF00) !== 0xFF00) break;
-          else offset += view.getUint16(offset, false);
+          }
+        }
+        if (tiffStart !== -1) {
+          const len = bytes.length;
+          const little = view.getUint16(tiffStart, false) === 0x4949;
+          const ifd0Offset = tiffStart + view.getUint32(tiffStart + 4, little);
+          const parseIFD = (dirOffset) => {
+            const map = {};
+            if (dirOffset + 2 > len) return map;
+            const count = view.getUint16(dirOffset, little);
+            for (let i = 0; i < count; i++) {
+              const entry = dirOffset + 2 + i * 12;
+              if (entry + 12 > len) break;
+              const tag = view.getUint16(entry, little);
+              const type = view.getUint16(entry + 2, little);
+              const num = view.getUint32(entry + 4, little);
+              const valField = entry + 8;
+              const valOffset = (type === 2 && num <= 4) || (type === 3 && num <= 2) || (type === 4 && num === 1) ? valField : tiffStart + view.getUint32(valField, little);
+              map[tag] = { type, num, valOffset };
+            }
+            return map;
+          };
+          const readStr = (info) => {
+            if (!info || info.valOffset + info.num > len) return "";
+            let out = "";
+            for (let c = 0; c < info.num - 1; c++) out += String.fromCharCode(view.getUint8(info.valOffset + c));
+            return out;
+          };
+          const readRationals = (info) => {
+            if (!info || info.valOffset + info.num * 8 > len) return null;
+            const arr = new Array();
+            for (let n = 0; n < info.num; n++) {
+              const numVal = view.getUint32(info.valOffset + n * 8, little);
+              const denVal = view.getUint32(info.valOffset + n * 8 + 4, little);
+              arr.push(denVal ? numVal / denVal : 0);
+            }
+            return arr;
+          };
+
+          const ifd0 = parseIFD(ifd0Offset);
+          let dtStr = readStr(ifd0[0x0132]);
+          if (ifd0[0x8769]) {
+            const exifSub = parseIFD(tiffStart + view.getUint32(ifd0[0x8769].valOffset, little));
+            dtStr = readStr(exifSub[0x9003]) || readStr(exifSub[0x9004]) || dtStr;
+          }
+          if (dtStr && dtStr.length >= 16 && dtStr.charAt(4) === ":" && dtStr.charAt(7) === ":") {
+            res.date = dtStr.slice(0, 4) + "-" + dtStr.slice(5, 7) + "-" + dtStr.slice(8, 10) + "T" + dtStr.slice(11, 16);
+          }
+          if (ifd0[0x8825]) {
+            const gps = parseIFD(tiffStart + view.getUint32(ifd0[0x8825].valOffset, little));
+            const latRef = readStr(gps[0x0001]);
+            const latArr = readRationals(gps[0x0002]);
+            const lngRef = readStr(gps[0x0003]);
+            const lngArr = readRationals(gps[0x0004]);
+            if (latArr && latArr.length === 3 && lngArr && lngArr.length === 3) {
+              let lat = latArr.at(0) + latArr.at(1) / 60 + latArr.at(2) / 3600;
+              let lng = lngArr.at(0) + lngArr.at(1) / 60 + lngArr.at(2) / 3600;
+              if (latRef === "S") lat = -lat;
+              if (lngRef === "W") lng = -lng;
+              if (!isNaN(lat) && !isNaN(lng) && (lat !== 0 || lng !== 0)) {
+                res.coords = lat.toFixed(6) + ", " + lng.toFixed(6);
+              }
+            }
+          }
         }
       } catch (err) {}
       resolve(res);
     };
-    reader.onerror = () => resolve({ date: null, coords: null });
-    reader.readAsArrayBuffer(file.slice(0, 262144));
+    reader.onerror = () => resolve(res);
+    reader.readAsArrayBuffer(file);
   });
 }
 
