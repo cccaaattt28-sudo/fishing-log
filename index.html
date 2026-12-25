@@ -138,7 +138,7 @@
     <div class="card">
       <input type="hidden" id="edit-trip-id">
       <label class="label">釣り場の写真（過去の写真を入れれば日時も自動反映）</label>
-      <div class="photo-box" onclick="document.getElementById('trip-photo-input').click()"><div id="trip-photo-preview">📷 写真を撮影 / 選択</div></div>
+      <div class="photo-box" onclick="document.getElementById('trip-photo-input').click()"><div id="trip-photo-preview"><span style="font-size:28px;display:block;margin-bottom:4px;">📸</span><strong>ここをタップしてカメラ撮影 / 写真選択</strong></div></div>
       <input type="file" id="trip-photo-input" accept="image/*" style="display:none" onchange="handleImageUpload(this, 'trip')">
       <span id="exif-status" style="font-size:11px; color:var(--primary); display:block; margin-top:4px;"></span>
       <label class="label">開始日時</label><input type="datetime-local" id="trip-date" onchange="fetchWeatherForDateAndCoords()">
@@ -1548,7 +1548,7 @@ async function openStartTrip(editObj, presetDateStr) {
   if (editObj) {
     document.getElementById('edit-trip-id').value = editObj.id;
     currentPhotoData.trip = editObj.spotPhoto || null;
-    document.getElementById('trip-photo-preview').innerHTML = editObj.spotPhoto ? `<img src="${editObj.spotPhoto}">` : '📷 写真を撮影 / 選択';
+    document.getElementById('trip-photo-preview').innerHTML = editObj.spotPhoto ? `<img src="${editObj.spotPhoto}">` : '<span style="font-size:28px;display:block;margin-bottom:4px;">📸</span><strong>ここをタップしてカメラ撮影 / 写真選択</strong>';
     document.getElementById('trip-date').value = editObj.startedAt;
     document.getElementById('trip-coords').value = editObj.coords || '';
     document.getElementById('trip-place').value = editObj.placeName || '';
@@ -1564,7 +1564,7 @@ async function openStartTrip(editObj, presetDateStr) {
   } else {
     document.getElementById('edit-trip-id').value = '';
     currentPhotoData.trip = null;
-    document.getElementById('trip-photo-preview').innerHTML = '📷 写真を撮影 / 選択';
+    document.getElementById('trip-photo-preview').innerHTML = '<span style="font-size:28px;display:block;margin-bottom:4px;">📸</span><strong>ここをタップしてカメラ撮影 / 写真選択</strong>';
     if (presetDateStr) {
       document.getElementById('trip-date').value = presetDateStr + 'T06:00';
       document.getElementById('geo-status').textContent = '過去日の登録（写真を入れると撮影日時に自動更新されます）';
@@ -2268,6 +2268,8 @@ function importBackup(inp) {
   renderHome();
   if (dc && !active) {
     await openStartTrip();
+    const box = document.getElementById('trip-photo-preview');
+    if (box) { box.style.borderColor = '#0f766e'; box.style.background = '#f0fdfa'; }
   }
 })();
 </script>
