@@ -1876,12 +1876,13 @@ function importBackup(inp) {
   const active = trips.find(t => !t.endedAt);
   const dc = !!(await dbGetMeta('directCamMode'));
   renderHome();
-  const dcRecent = (Date.now() - Number(localStorage.getItem('dc_ts') || 0)) < 30000;
-  if (dc && !active && !dcRecent) {
-    document.getElementById('dc-guide-box').style.display = 'none';
-    document.getElementById('dc-instant-box').style.display = 'block';
-    document.getElementById('direct-cam-overlay').classList.add('open');
-    try { localStorage.setItem('dc_ts', String(Date.now())); document.getElementById('direct-cam-input').click(); } catch (e) {}
+  if (dc && !active) {
+    await openStartTrip();
+    const inp = document.querySelector("#scr-start-trip input[type=file]");
+    if (inp) {
+      inp.setAttribute("capture", "environment");
+      try { inp.click(); } catch (e) {}
+    }
   }
 })();
 </script>
