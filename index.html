@@ -733,7 +733,8 @@ async function analyzeLureWithAI() {
       headers: { "Content-Type": "text/plain;charset=utf-8" },
       body: JSON.stringify({ imageBase64: base64Data })
     });
-    const info = await res.json();
+    const text = await res.text();
+    const info = JSON.parse(text);
     if (info.error) throw new Error(info.error);
     st.textContent = "✨ 判別完了！内容を確認して「このルアーを登録する」を押してください";
     if (info.maker) document.getElementById("new-lure-maker").value = info.maker;
