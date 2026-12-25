@@ -728,9 +728,9 @@ async function analyzeLureWithAI() {
   st.textContent = "✨ AIがルアー画像を解析中...（数秒かかります）";
   try {
     const base64Data = currentPhotoData.aiLure.split(",").at(1);
-    const res = await fetch("/.netlify/functions/analyze-lure", {
+    const res = await fetch("https://script.google.com/macros/s/AKfycbysXN6G0c2N7G_bHEXpz_sJXeclAzJXccgIsUaWE-m4xOnKYAKg9IqdPKS7Q4dFB0z9/exec", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
       body: JSON.stringify({ imageBase64: base64Data })
     });
     const info = await res.json();
