@@ -881,7 +881,7 @@ async function startLiveCamera() {
   }
 }
 
-function snapLiveCamera() {
+async function snapLiveCamera() {
   const video = document.getElementById("dc-video");
   if (!video || !video.videoWidth) return;
   const c = document.createElement("canvas");
