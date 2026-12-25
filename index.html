@@ -143,7 +143,7 @@
       <div class="photo-box" onclick="document.getElementById('trip-photo-input').click()"><div id="trip-photo-preview">📷 写真を撮影 / 選択</div></div>
       <input type="file" id="trip-photo-input" accept="image/*" style="display:none" onchange="handleImageUpload(this, 'trip')">
       <span id="exif-status" style="font-size:11px; color:var(--primary); display:block; margin-top:4px;"></span>
-      <label class="label">開始日時</label><input type="datetime-local" id="trip-date">
+      <label class="label">開始日時</label><input type="datetime-local" id="trip-date" onchange="fetchWeatherForDateAndCoords()">
       <label class="label">現在地（高精度GPS自動取得・手入力可）</label>
       <div class="row-between"><input type="text" id="trip-coords" placeholder="緯度, 経度"><button type="button" class="btn btn-secondary btn-sm" onclick="fetchGeoAndWeather()">再取得</button></div>
       <span id="geo-status" style="font-size:12px; color:var(--muted); display:block; margin-top:4px;"></span>
@@ -499,80 +499,193 @@ function cancelEditOrHome() {
   else showScreen('home');
 }
 
-async function extractExifDate(file) {
+async function readExifData(file) {
   return new Promise((resolve) => {
     const reader = new FileReader();
     reader.onload = (e) => {
+      const res = { date: null, coords: null };
       try {
         const view = new DataView(e.target.result);
-        if (view.getUint16(0, false) !== 0xFFD8) return resolve(null);
+        if (view.getUint16(0, false) !== 0xFFD8) return resolve(res);
         let offset = 2, len = view.byteLength;
         while (offset < len) {
-          if (view.getUint16(offset + 2, false) <= 8) return resolve(null);
+          if (offset + 4 > len) break;
           const marker = view.getUint16(offset, false);
           offset += 2;
           if (marker === 0xFFE1) {
-            if (view.getUint32(offset + 2, false) !== 0x45786966) return resolve(null);
-            const little = view.getUint16(offset += 6, false) === 0x4949;
-            offset += view.getUint32(offset + 4, little);
-            const tags = view.getUint16(offset, little);
-            offset += 2;
-            for (let i = 0; i < tags; i++) {
-              const tag = view.getUint16(offset + i * 12, little);
-              if (tag === 0x0132 || tag === 0x9003) {
-                const valOffset = view.getUint32(offset + i * 12 + 8, little) + (offset - tags * 12 - 2);
-                let str = "";
-                for (let c = 0; c < 19; c++) str += String.fromCharCode(view.getUint8(valOffset + c));
-                if (str.length >= 16 && str.charAt(4) === ":" && str.charAt(7) === ":") {
-                  return resolve(str.slice(0,4) + "-" + str.slice(5,7) + "-" + str.slice(8,10) + "T" + str.slice(11,16));
+            if (view.getUint32(offset + 2, false) !== 0x45786966) break;
+            const tiffStart = offset + 8;
+            const little = view.getUint16(tiffStart, false) === 0x4949;
+            const ifd0Offset = tiffStart + view.getUint32(tiffStart + 4, little);
+            const parseIFD = (dirOffset) => {
+              const map = {};
+              if (dirOffset + 2 > len) return map;
+              const count = view.getUint16(dirOffset, little);
+              for (let i = 0; i < count; i++) {
+                const entry = dirOffset + 2 + i * 12;
+                if (entry + 12 > len) break;
+                const tag = view.getUint16(entry, little);
+                const type = view.getUint16(entry + 2, little);
+                const num = view.getUint32(entry + 4, little);
+                const valField = entry + 8;
+                const valOffset = (type === 2 && num <= 4) || (type === 3 && num <= 2) || (type === 4 && num === 1) ? valField : tiffStart + view.getUint32(valField, little);
+                map[tag] = { type, num, valOffset };
+              }
+              return map;
+            };
+            const readStr = (info) => {
+              if (!info || info.valOffset + info.num > len) return "";
+              let out = "";
+              for (let c = 0; c < info.num - 1; c++) out += String.fromCharCode(view.getUint8(info.valOffset + c));
+              return out;
+            };
+            const readRationals = (info) => {
+              if (!info || info.valOffset + info.num * 8 > len) return null;
+              const arr = new Array();
+              for (let n = 0; n < info.num; n++) {
+                const numVal = view.getUint32(info.valOffset + n * 8, little);
+                const denVal = view.getUint32(info.valOffset + n * 8 + 4, little);
+                arr.push(denVal ? numVal / denVal : 0);
+              }
+              return arr;
+            };
+
+            const ifd0 = parseIFD(ifd0Offset);
+            let dtStr = readStr(ifd0[0x0132]);
+            if (ifd0[0x8769]) {
+              const exifSub = parseIFD(tiffStart + view.getUint32(ifd0[0x8769].valOffset, little));
+              dtStr = readStr(exifSub[0x9003]) || readStr(exifSub[0x9004]) || dtStr;
+            }
+            if (dtStr && dtStr.length >= 16 && dtStr.charAt(4) === ":" && dtStr.charAt(7) === ":") {
+              res.date = dtStr.slice(0, 4) + "-" + dtStr.slice(5, 7) + "-" + dtStr.slice(8, 10) + "T" + dtStr.slice(11, 16);
+            }
+            if (ifd0[0x8825]) {
+              const gps = parseIFD(tiffStart + view.getUint32(ifd0[0x8825].valOffset, little));
+              const latRef = readStr(gps[0x0001]);
+              const latArr = readRationals(gps[0x0002]);
+              const lngRef = readStr(gps[0x0003]);
+              const lngArr = readRationals(gps[0x0004]);
+              if (latArr && latArr.length === 3 && lngArr && lngArr.length === 3) {
+                let lat = latArr.at(0) + latArr.at(1) / 60 + latArr.at(2) / 3600;
+                let lng = lngArr.at(0) + lngArr.at(1) / 60 + lngArr.at(2) / 3600;
+                if (latRef === "S") lat = -lat;
+                if (lngRef === "W") lng = -lng;
+                if (!isNaN(lat) && !isNaN(lng) && (lat !== 0 || lng !== 0)) {
+                  res.coords = lat.toFixed(6) + ", " + lng.toFixed(6);
                 }
               }
             }
+            break;
           } else if ((marker & 0xFF00) !== 0xFF00) break;
           else offset += view.getUint16(offset, false);
         }
       } catch (err) {}
-      resolve(null);
+      resolve(res);
     };
-    reader.onerror = () => resolve(null);
-    reader.readAsArrayBuffer(file.slice(0, 131072));
+    reader.onerror = () => resolve({ date: null, coords: null });
+    reader.readAsArrayBuffer(file.slice(0, 262144));
   });
+}
+
+async function fetchWeatherForDateAndCoords() {
+  const dtVal = document.getElementById("trip-date").value;
+  const cVal = document.getElementById("trip-coords").value;
+  const st = document.getElementById("geo-status");
+  const parts = cVal.split(",").map(x => parseFloat(x.trim()));
+  if (!dtVal || parts.length !== 2 || isNaN(parts.at(0)) || isNaN(parts.at(1))) return;
+
+  const lat = parts.at(0), lng = parts.at(1);
+  const datePart = dtVal.slice(0, 10);
+  const hourPart = parseInt(dtVal.slice(11, 13), 10) || 6;
+
+  const now = new Date(); now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+  const todayStr = now.toISOString().slice(0, 10);
+  const isPast = datePart < todayStr;
+
+  st.textContent = isPast ? `${datePart} ${hourPart}時頃の過去気象データを取得中...` : "現在地の気象データを取得中...";
+  try {
+    const wHost = new Array("api", "open-meteo", "com").join(".");
+    const aHost = new Array("archive-api", "open-meteo", "com").join(".");
+    let wCode = null, temp = null, wind = null, press = null;
+
+    if (isPast) {
+      const url = `https://${aHost}/v1/archive?latitude=${lat}&longitude=${lng}&start_date=${datePart}&end_date=${datePart}&hourly=temperature_2m,weather_code,wind_speed_10m,pressure_msl&wind_speed_unit=ms&timezone=Asia%2FTokyo`;
+      const res = await fetch(url);
+      const d = await res.json();
+      if (d.hourly && d.hourly.temperature_2m) {
+        temp = d.hourly.temperature_2m.at(hourPart);
+        wCode = d.hourly.weather_code.at(hourPart);
+        wind = d.hourly.wind_speed_10m.at(hourPart);
+        press = d.hourly.pressure_msl.at(hourPart);
+      }
+    } else {
+      const url = `https://${wHost}/v1/forecast?latitude=${lat}&longitude=${lng}&current=temperature_2m,weather_code,wind_speed_10m,pressure_msl&wind_speed_unit=ms`;
+      const res = await fetch(url);
+      const d = await res.json();
+      if (d.current) {
+        temp = d.current.temperature_2m;
+        wCode = d.current.weather_code;
+        wind = d.current.wind_speed_10m;
+        press = d.current.pressure_msl;
+      }
+    }
+
+    if (temp !== null && temp !== undefined) {
+      document.getElementById("trip-temp").value = temp;
+      document.getElementById("trip-wind").value = wind;
+      document.getElementById("trip-pressure").value = Math.round(press);
+      document.getElementById("trip-weather").value = wCode === 0 ? "快晴" : wCode <= 3 ? "晴れ・曇り" : wCode <= 48 ? "霧" : wCode <= 67 ? "雨" : wCode <= 77 ? "雪" : "荒天";
+      st.textContent = isPast ? `✅ ${datePart} ${hourPart}時の過去気象データを反映しました！` : "✅ 現在の気象データを反映しました！";
+    }
+  } catch (e) {
+    st.textContent = "気象データの取得に失敗しました（手入力可）";
+  }
 }
 
 async function handleImageUpload(input, type) {
   const file = input.files.item(0); if (!file) return;
-  if (type === 'trip') {
-    const exifStr = await extractExifDate(file);
-    const st = document.getElementById('exif-status');
-    if (exifStr) {
-      document.getElementById('trip-date').value = exifStr;
-      st.textContent = `📷 写真の撮影日時（${exifStr.replace('T', ' ')}）を自動反映しました`;
+  if (type === "trip") {
+    const exif = await readExifData(file);
+    const st = document.getElementById("exif-status");
+    const msgs = new Array();
+    if (exif.date) {
+      document.getElementById("trip-date").value = exif.date;
+      msgs.push(`撮影日時(${exif.date.replace("T", " ")})`);
+    }
+    if (exif.coords) {
+      document.getElementById("trip-coords").value = exif.coords;
+      msgs.push("撮影場所のGPS座標");
+    }
+    if (msgs.length > 0) {
+      st.textContent = `📷 写真から ${msgs.join(" と ")} を自動反映しました！`;
+      await fetchWeatherForDateAndCoords();
     } else {
-      st.textContent = '※写真に撮影日時データが含まれていないため現在の日時を保持します';
+      st.textContent = "※写真に日時・GPSデータが含まれていないため手入力・再取得をご利用ください";
     }
   }
   const reader = new FileReader();
   reader.onload = (e) => {
     const img = new Image();
     img.onload = () => {
-      const c = document.createElement('canvas');
+      const c = document.createElement("canvas");
       let w = img.width, h = img.height, max = 1200;
       if (w > max || h > max) { if (w > h) { h = Math.round(h * max / w); w = max; } else { w = Math.round(w * max / h); h = max; } }
-      c.width = w; c.height = h; c.getContext('2d').drawImage(img, 0, 0, w, h);
-      currentPhotoData[type] = c.toDataURL('image/jpeg', 0.8);
-      document.getElementById(type + '-photo-preview').innerHTML = `<img src="${currentPhotoData[type]}">`;
+      c.width = w; c.height = h; c.getContext("2d").drawImage(img, 0, 0, w, h);
+      currentPhotoData[type] = c.toDataURL("image/jpeg", 0.8);
+      document.getElementById(type + "-photo-preview").innerHTML = `<img src="${currentPhotoData[type]}">`;
     };
     img.src = e.target.result;
   };
   reader.readAsDataURL(file);
 }
 
-function closeDirectCam() { document.getElementById('direct-cam-overlay').classList.remove('open'); }
+function closeDirectCam() { document.getElementById("direct-cam-overlay").classList.remove("open"); }
 async function handleDirectCamCapture(input) {
   closeDirectCam();
   openStartTrip();
-  await handleImageUpload(input, 'trip');
+  await handleImageUpload(input, "trip");
 }
+
 async function renderHome() {
   const trips = (await dbGetAll('trips')).sort((a, b) => b.startedAt.localeCompare(a.startedAt));
   const catches = (await dbGetAll('catches')).sort((a, b) => b.caughtAt.localeCompare(a.caughtAt));
@@ -645,25 +758,12 @@ function toggleMap() {
 }
 
 function fetchGeoAndWeather() {
-  const st = document.getElementById('geo-status'); st.textContent = '高精度GPSと気象データを取得中...';
+  const st = document.getElementById('geo-status'); st.textContent = '高精度GPSを取得中...';
   if (!navigator.geolocation) { st.textContent = '位置情報非対応（手入力可）'; return; }
   navigator.geolocation.getCurrentPosition(async (pos) => {
     const lat = pos.coords.latitude.toFixed(6), lng = pos.coords.longitude.toFixed(6);
-    const acc = Math.round(pos.coords.accuracy);
     document.getElementById('trip-coords').value = `${lat}, ${lng}`;
-    try {
-      const wHost = new Array('api', 'open-meteo', 'com').join('.');
-      const res = await fetch(`https://${wHost}/v1/forecast?latitude=${lat}&longitude=${lng}&current=temperature_2m,weather_code,wind_speed_10m,pressure_msl&wind_speed_unit=ms`);
-      const d = await res.json();
-      if (d.current) {
-        document.getElementById('trip-temp').value = d.current.temperature_2m;
-        document.getElementById('trip-wind').value = d.current.wind_speed_10m;
-        document.getElementById('trip-pressure').value = Math.round(d.current.pressure_msl);
-        const c = d.current.weather_code;
-        document.getElementById('trip-weather').value = c === 0 ? '快晴' : c <= 3 ? '晴れ・曇り' : c <= 48 ? '霧' : c <= 67 ? '雨' : c <= 77 ? '雪' : '荒天';
-        st.textContent = `高精度GPS(誤差約${acc}m)と気象データを取得しました！`;
-      }
-    } catch { st.textContent = `位置(誤差約${acc}m)は取得しましたが気象データの取得に失敗しました`; }
+    await fetchWeatherForDateAndCoords();
   }, () => { st.textContent = '位置情報が許可されませんでした（空欄で保存可）'; }, { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 });
 }
 
