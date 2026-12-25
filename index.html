@@ -145,7 +145,7 @@
       <span id="exif-status" style="font-size:11px; color:var(--primary); display:block; margin-top:4px;"></span>
       <label class="label">開始日時</label><input type="datetime-local" id="trip-date" onchange="fetchWeatherForDateAndCoords()">
       <label class="label">現在地（高精度GPS自動取得・手入力可）</label>
-      <div class="row-between"><input type="text" id="trip-coords" placeholder="緯度, 経度"><button type="button" class="btn btn-secondary btn-sm" onclick="fetchGeoAndWeather()">再取得</button></div>
+      <div class="row-between"><input type="text" id="trip-coords" placeholder="緯度, 経度"><button type="button" class="btn btn-secondary btn-sm" onclick="openSavedSpotsPicker()">釣行地点</button><button type="button" class="btn btn-secondary btn-sm" onclick="fetchGeoAndWeather()">現在地</button></div>
       <span id="geo-status" style="font-size:12px; color:var(--muted); display:block; margin-top:4px;"></span>
       <button type="button" class="btn btn-secondary btn-sm" style="margin-top:6px; width:100%;" onclick="toggleMap()">🗺️ 地図（マップ）を表示 / 閉じる</button>
       <div id="map-container"><iframe id="map-iframe"></iframe></div>
@@ -410,6 +410,16 @@
         </div>
         <button class="btn btn-primary" style="margin-top:16px;" onclick="saveNewLure()">このルアーを登録する</button>
       </div>
+    </div>
+  </div>
+
+  <div id="spot-picker-modal" class="modal-bg" onclick="if(event.target===this) closeSavedSpotsPicker()">
+    <div class="modal-sheet" style="height:auto; max-height:75vh;">
+      <div class="modal-head">
+        <strong>過去の釣行地点から選択</strong>
+        <button class="btn btn-secondary btn-sm" onclick="closeSavedSpotsPicker()">閉じる</button>
+      </div>
+      <div id="spot-picker-list" style="padding:8px 14px 24px; overflow-y:auto;"></div>
     </div>
   </div>
 
@@ -768,6 +778,46 @@ function toggleMap() {
   const mHost = new Array('www', 'openstreetmap', 'org').join('.');
   document.getElementById('map-iframe').src = `https://${mHost}/export/embed.html?bbox=${lng-d},${lat-d},${lng+d},${lat+d}&layer=mapnik&marker=${lat},${lng}`;
   box.style.display = 'block';
+}
+
+async function openSavedSpotsPicker() {
+  const trips = await dbGetAll('trips');
+  const map = new Map();
+  trips.sort((a, b) => b.startedAt.localeCompare(a.startedAt)).forEach(t => {
+    if (t.coords && t.coords.includes(',')) {
+      const key = (t.placeName || '名称未設定') + '|' + t.coords.trim();
+      if (!map.has(key)) map.set(key, { name: t.placeName || '名称未設定', coords: t.coords.trim(), date: t.startedAt.slice(0, 10) });
+    }
+  });
+  const list = Array.from(map.values());
+  const el = document.getElementById('spot-picker-list');
+  if (list.length === 0) {
+    el.innerHTML = '<div style="padding:20px;text-align:center;color:var(--muted);font-size:13px;">まだ座標付きの釣行履歴がありません</div>';
+  } else {
+    el.innerHTML = list.map(item => `
+      <div class="picker-item" onclick="applySavedSpot('${item.name.replace(/'/g, "\\'")}', '${item.coords.replace(/'/g, "\\'")}')">
+        <div>
+          <div style="font-weight:700;">${item.name}</div>
+          <div style="font-size:12px;color:var(--muted);">${item.coords}（最終: ${item.date}）</div>
+        </div>
+        <span style="color:var(--primary);font-weight:700;">選択</span>
+      </div>
+    `).join('');
+  }
+  document.getElementById('spot-picker-modal').classList.add('open');
+}
+
+function closeSavedSpotsPicker() {
+  document.getElementById('spot-picker-modal').classList.remove('open');
+}
+
+async function applySavedSpot(name, coords) {
+  document.getElementById('trip-coords').value = coords;
+  if (name && name !== '名称未設定' && !document.getElementById('trip-place').value.trim()) {
+    document.getElementById('trip-place').value = name;
+  }
+  closeSavedSpotsPicker();
+  await fetchWeatherForDateAndCoords();
 }
 
 function fetchGeoAndWeather() {
