@@ -143,13 +143,16 @@
       <div class="photo-box" onclick="document.getElementById('trip-photo-input').click()"><div id="trip-photo-preview"><span style="font-size:28px;display:block;margin-bottom:4px;">📸</span><strong>ここをタップしてカメラ撮影 / 写真選択</strong></div></div>
       <input type="file" id="trip-photo-input" accept="image/*" style="display:none" onchange="handleImageUpload(this, 'trip')">
       <span id="exif-status" style="font-size:11px; color:var(--primary); display:block; margin-top:4px;"></span>
-      <label class="label">開始日時</label><input type="datetime-local" id="trip-date" onchange="fetchWeatherForDateAndCoords()">
+      <label class="label">開始日時</label><input type="datetime-local" id="trip-date" onchange="fetchWeatherForDateAndCoords()" style="width:100%;max-width:100%;box-sizing:border-box;display:block;">
       <input type="hidden" id="trip-coords">
       <div style="display:flex;align-items:center;justify-content:space-between;margin:8px 0;">
         <div id="geo-status" style="font-size:12px;color:var(--primary);font-weight:700;"></div>
-        <button type="button" style="background:none;border:none;color:var(--primary);font-size:13px;font-weight:700;text-decoration:underline;cursor:pointer;padding:4px 6px;" onclick="openPinPickerMap('trip')">変更</button>
+        
       </div>
-      <label class="field-label">場所名（履歴から選択・新規入力）</label>
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-top:8px;margin-bottom:4px;">
+        <label class="field-label" style="margin:0;">場所名（履歴から選択・新規入力）</label>
+        <button type="button" class="btn btn-secondary btn-sm" style="padding:4px 10px;font-size:12px;" onclick="openPinPickerMap('trip')">📍 地図で場所を変更</button>
+      </div>
       <input type="text" id="trip-place" list="place-datalist" placeholder="例: 霞ヶ浦 土浦港（過去の場所も選択可）">
       <datalist id="place-datalist"></datalist>
       <div class="grid-2">
@@ -176,7 +179,7 @@
       <input type="hidden" id="catch-coords">
       <div style="display:flex;align-items:center;justify-content:space-between;margin:8px 0;">
         <div id="catch-geo-status" style="font-size:12px;color:var(--primary);font-weight:700;"></div>
-        <button type="button" style="background:none;border:none;color:var(--primary);font-size:13px;font-weight:700;text-decoration:underline;cursor:pointer;padding:4px 6px;" onclick="openPinPickerMap('catch')">変更</button>
+        <button type="button" style="background:none;border:none;color:var(--primary);font-size:13px;font-weight:700;text-decoration:underline;cursor:pointer;padding:4px 6px;" onclick="openPinPickerMap('catch')">📍 地図で釣れた場所を変更</button>
       </div>
       <label class="field-label">写真（どちらか片方でもOK）</label>
       <div class="grid-2">
