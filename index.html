@@ -1500,7 +1500,40 @@ async function fetchWeatherForDateAndCoords() {
 }
 
 async function handleImageUpload(input, type) {
-  const file = input.files.item(0); if (!file) return;
+  const files = Array.from(input.files || []);
+  if (files.length === 0) return;
+
+  if (type === "aiLure") {
+    for (const file of files) {
+      await new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            const c2 = document.createElement("canvas");
+            let w2 = img.width, h2 = img.height, m2 = 420;
+            if (w2 > m2 || h2 > m2) {
+              if (w2 > h2) { h2 = Math.round(h2 * m2 / w2); w2 = m2; }
+              else { w2 = Math.round(w2 * m2 / h2); h2 = m2; }
+            }
+            c2.width = w2; c2.height = h2;
+            c2.getContext("2d").drawImage(img, 0, 0, w2, h2);
+            currentLurePhotos.push(c2.toDataURL("image/jpeg", 0.78));
+            renderLurePhotosPreview();
+            resolve();
+          };
+          img.onerror = () => resolve();
+          img.src = e.target.result;
+        };
+        reader.onerror = () => resolve();
+        reader.readAsDataURL(file);
+      });
+    }
+    input.value = "";
+    return;
+  }
+
+  const file = files.at(0);
   if (type === "trip") {
     const exif = await readExifData(file);
     const st = document.getElementById("exif-status");
@@ -1513,38 +1546,38 @@ async function handleImageUpload(input, type) {
       document.getElementById("trip-coords").value = exif.coords;
       msgs.push("撮影場所のGPS座標");
     }
-    if (msgs.length > 0) {
-      st.textContent = `📷 写真から ${msgs.join(" と ")} を自動反映しました！`;
-      await fetchWeatherForDateAndCoords();
-    } else {
-      st.textContent = "📸 写真をセットしました（現在地のGPS・気象データを保持しています。別の場所にする場合は下のボタンから変更可）";
+    if (st) {
+      if (msgs.length > 0) {
+        st.textContent = `📷 写真から ${msgs.join(" と ")} を自動反映しました！`;
+        await fetchWeatherForDateAndCoords();
+      } else {
+        st.textContent = "📸 写真をセットしました（現在地のGPS・気象データを保持しています）";
+      }
     }
   } else if (type === "fish" || type === "lure") {
     const exif = await readExifData(file);
     if (exif.coords) {
       document.getElementById("catch-coords").value = exif.coords;
-      document.getElementById("catch-geo-status").textContent = "📷 写真の撮影場所GPSを自動反映しました！";
+      const cst = document.getElementById("catch-geo-status");
+      if (cst) cst.textContent = "📷 写真の撮影場所GPSを自動反映しました！";
     }
   }
+
   const reader = new FileReader();
   reader.onload = (e) => {
     const img = new Image();
     img.onload = () => {
       const c = document.createElement("canvas");
       let w = img.width, h = img.height, max = 1200;
-      if (w > max || h > max) { if (w > h) { h = Math.round(h * max / w); w = max; } else { w = Math.round(w * max / h); h = max; } }
-      c.width = w; c.height = h; c.getContext("2d").drawImage(img, 0, 0, w, h);
-      if (type === "aiLure") {
-        const c2 = document.createElement("canvas");
-        let w2 = img.width, h2 = img.height, m2 = 420;
-        if (w2 > m2 || h2 > m2) { if (w2 > h2) { h2 = Math.round(h2 * m2 / w2); w2 = m2; } else { w2 = Math.round(w2 * m2 / h2); h2 = m2; } }
-        c2.width = w2; c2.height = h2; c2.getContext("2d").drawImage(img, 0, 0, w2, h2);
-        currentLurePhotos.push(c2.toDataURL("image/jpeg", 0.78));
-        renderLurePhotosPreview();
-      } else {
-        currentPhotoData[type] = c.toDataURL("image/jpeg", 0.8);
-        document.getElementById(type + "-photo-preview").innerHTML = `<img src="${currentPhotoData[type]}">`;
+      if (w > max || h > max) {
+        if (w > h) { h = Math.round(h * max / w); w = max; }
+        else { w = Math.round(w * max / h); h = max; }
       }
+      c.width = w; c.height = h;
+      c.getContext("2d").drawImage(img, 0, 0, w, h);
+      currentPhotoData[type] = c.toDataURL("image/jpeg", 0.8);
+      const prev = document.getElementById(type + "-photo-preview");
+      if (prev) prev.innerHTML = `<img src="${currentPhotoData[type]}">`;
     };
     img.src = e.target.result;
   };
