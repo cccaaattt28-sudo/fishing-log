@@ -144,13 +144,11 @@
       <input type="file" id="trip-photo-input" accept="image/*" style="display:none" onchange="handleImageUpload(this, 'trip')">
       <span id="exif-status" style="font-size:11px; color:var(--primary); display:block; margin-top:4px;"></span>
       <label class="label">開始日時</label><input type="datetime-local" id="trip-date" onchange="fetchWeatherForDateAndCoords()">
-      <label class="field-label">釣り場の位置登録</label>
       <input type="hidden" id="trip-coords">
-      <div style="display:flex;gap:8px;margin-top:4px;margin-bottom:6px;">
-        <button type="button" class="btn btn-secondary" style="flex:1;" onclick="openSavedSpotsPicker()">📍 釣行地点</button>
-        <button type="button" class="btn btn-secondary" style="flex:1;" onclick="confirmCurrentGeoForTrip()">📡 現在地</button>
+      <div style="display:flex;align-items:center;justify-content:space-between;margin:8px 0;">
+        <div id="geo-status" style="font-size:12px;color:var(--primary);font-weight:700;"></div>
+        <button type="button" style="background:none;border:none;color:var(--primary);font-size:13px;font-weight:700;text-decoration:underline;cursor:pointer;padding:4px 6px;" onclick="openPinPickerMap('trip')">変更</button>
       </div>
-      <div id="geo-status" style="font-size:12px;color:var(--primary);font-weight:700;margin-bottom:8px;"></div>
       <label class="field-label">場所名（履歴から選択・新規入力）</label>
       <input type="text" id="trip-place" list="place-datalist" placeholder="例: 霞ヶ浦 土浦港（過去の場所も選択可）">
       <datalist id="place-datalist"></datalist>
@@ -175,13 +173,11 @@
     <div class="card">
       <input type="hidden" id="edit-catch-id">
       <label class="label">紐づく釣行</label><select id="catch-trip-select"></select>
-      <label class="field-label">釣れた場所の位置登録</label>
       <input type="hidden" id="catch-coords">
-      <div style="display:flex;gap:8px;margin-top:4px;margin-bottom:6px;">
-        <button type="button" class="btn btn-secondary" style="flex:1;" onclick="confirmTripSpotForCatch()">📍 釣行地点</button>
-        <button type="button" class="btn btn-secondary" style="flex:1;" onclick="confirmCurrentGeoForCatch()">📡 現在地</button>
+      <div style="display:flex;align-items:center;justify-content:space-between;margin:8px 0;">
+        <div id="catch-geo-status" style="font-size:12px;color:var(--primary);font-weight:700;"></div>
+        <button type="button" style="background:none;border:none;color:var(--primary);font-size:13px;font-weight:700;text-decoration:underline;cursor:pointer;padding:4px 6px;" onclick="openPinPickerMap('catch')">変更</button>
       </div>
-      <div id="catch-geo-status" style="font-size:12px;color:var(--primary);font-weight:700;margin-bottom:8px;"></div>
       <label class="field-label">写真（どちらか片方でもOK）</label>
       <div class="grid-2">
         <div class="photo-box" onclick="document.getElementById('fish-photo-input').click()"><div id="fish-photo-preview">🐟 魚の写真</div></div>
@@ -347,13 +343,8 @@
       <div style="padding:14px; overflow-y:auto;">
         <label class="label">ルアー写真（任意・一覧に表示）</label>
         <div class="photo-box" style="min-height:90px;" onclick="document.getElementById('ai-lure-input').click()">
-          <div id="ai-lure-preview">📷 ルアーを撮影 / 選択（一覧に写真表示）</div>
-        </div>
-        <input type="file" id="ai-lure-input" accept="image/*" style="display:none" onchange="handleAiLurePhoto(this)">
-        
-        <span id="ai-lure-status" style="font-size:12px; color:var(--muted); display:block; margin-top:4px;"></span>
-
-        <label class="label">メーカー名（選択または新規入力）</label>
+          <div id="ai-lure-preview" class="photo-box" style="height:76px;cursor:pointer;" onclick="document.getElementById('ai-lure-file-input').click()">📷 ＋ ルアー写真を追加（何枚でも可・複数選択OK）</div><input type="file" id="ai-lure-file-input" accept="image/*" multiple style="display:none" onchange="handleImageUpload(this, 'aiLure')"><div id="lure-photos-list" style="display:flex;gap:8px;overflow-x:auto;padding-top:8px;"></div>
+      <label class="label">メーカー名（選択または新規入力）</label>
         <input type="text" id="new-lure-maker" list="maker-datalist" placeholder="例: ボトムアップ">
         <datalist id="maker-datalist"></datalist>
         <label class="label">ルアー名称</label>
@@ -441,22 +432,7 @@
     </div>
   </div>
 
-  <div id="confirm-map-modal" class="modal-bg" onclick="if(event.target===this) closeConfirmMapModal()">
-    <div class="modal-sheet" style="height:auto; max-height:85vh;">
-      <div class="modal-head">
-        <strong id="confirm-map-title">場所の確認</strong>
-        <button type="button" class="btn btn-secondary btn-sm" onclick="closeConfirmMapModal()">閉じる</button>
-      </div>
-      <div style="padding:12px 14px 20px;">
-        <div id="confirm-map-desc" style="font-size:13px;color:var(--muted);margin-bottom:8px;">地図で場所を確認し、合っていれば「OK（この場所で登録）」を押してください。</div>
-        <div id="confirm-map-box" style="width:100%;height:260px;border-radius:12px;overflow:hidden;border:1px solid var(--border);background:#e2e8f0;"></div>
-        <div style="display:flex;gap:8px;margin-top:14px;">
-          <button type="button" class="btn btn-primary" style="flex:2;" onclick="approveConfirmedMap()">✅ OK（この場所で登録）</button>
-          <button type="button" class="btn btn-secondary" style="flex:1;" onclick="closeConfirmMapModal()">キャンセル</button>
-        </div>
-      </div>
-    </div>
-  </div>
+  <div id="confirm-map-modal" class="modal-bg" onclick="if(event.target===this) closeConfirmMapModal()"><div class="modal-sheet" style="height:auto;max-height:90vh;"><div class="modal-head"><strong id="confirm-map-title">場所を選択・変更</strong><button type="button" class="btn btn-secondary btn-sm" onclick="closeConfirmMapModal()">閉じる</button></div><div style="padding:10px 14px 20px;"><div style="display:flex;gap:6px;margin-bottom:8px;"><input type="text" id="map-place-search-input" placeholder="釣り場・地名を検索（例: 大沼公園）" style="flex:1;padding:10px;border:1px solid var(--border);border-radius:10px;font-size:14px;" onkeydown="if(event.key==='Enter'){event.preventDefault();searchPlaceOnPickerMap();}"><button type="button" class="btn btn-primary btn-sm" onclick="searchPlaceOnPickerMap()">検索</button></div><div id="confirm-map-desc" style="font-size:12px;color:var(--muted);margin-bottom:6px;">地図を<strong>長押し</strong>するとピンが移動します（ドラッグも可）</div><div id="confirm-map-box" style="width:100%;height:280px;border-radius:12px;overflow:hidden;border:1px solid var(--border);background:#e2e8f0;"></div><div style="display:flex;gap:8px;margin-top:12px;"><button type="button" class="btn btn-primary" style="flex:2;" onclick="approveConfirmedMap()">✅ OK（この場所で登録）</button><button type="button" class="btn btn-secondary" style="flex:1;" onclick="closeConfirmMapModal()">キャンセル</button></div></div></div></div>
 
   <div id="photo-zoom-modal" onclick="closePhotoZoom()">
     <img id="photo-zoom-img" src="">
@@ -1501,87 +1477,58 @@ async function fetchWeatherForDateAndCoords() {
 
 async function handleImageUpload(input, type) {
   const files = Array.from(input.files || []);
-  if (files.length === 0) return;
-
+  if (!files.length) return;
   if (type === "aiLure") {
     for (const file of files) {
-      await new Promise((resolve) => {
-        const reader = new FileReader();
-        reader.onload = (e) => {
+      await new Promise((r) => {
+        const rd = new FileReader();
+        rd.onload = (e) => {
           const img = new Image();
           img.onload = () => {
-            const c2 = document.createElement("canvas");
-            let w2 = img.width, h2 = img.height, m2 = 420;
-            if (w2 > m2 || h2 > m2) {
-              if (w2 > h2) { h2 = Math.round(h2 * m2 / w2); w2 = m2; }
-              else { w2 = Math.round(w2 * m2 / h2); h2 = m2; }
-            }
-            c2.width = w2; c2.height = h2;
-            c2.getContext("2d").drawImage(img, 0, 0, w2, h2);
-            currentLurePhotos.push(c2.toDataURL("image/jpeg", 0.78));
-            renderLurePhotosPreview();
-            resolve();
+            const c = document.createElement("canvas");
+            let w = img.width, h = img.height, m = 420;
+            if (w > m || h > m) { if (w > h) { h = Math.round(h*m/w); w = m; } else { w = Math.round(w*m/h); h = m; } }
+            c.width = w; c.height = h; c.getContext("2d").drawImage(img, 0, 0, w, h);
+            currentLurePhotos.push(c.toDataURL("image/jpeg", 0.78));
+            renderLurePhotosPreview(); r();
           };
-          img.onerror = () => resolve();
-          img.src = e.target.result;
+          img.onerror = () => r(); img.src = e.target.result;
         };
-        reader.onerror = () => resolve();
-        reader.readAsDataURL(file);
+        rd.onerror = () => r(); rd.readAsDataURL(file);
       });
     }
-    input.value = "";
-    return;
+    input.value = ""; return;
   }
-
   const file = files.at(0);
   if (type === "trip") {
     const exif = await readExifData(file);
     const st = document.getElementById("exif-status");
-    const msgs = new Array();
-    if (exif.date) {
-      document.getElementById("trip-date").value = exif.date;
-      msgs.push(`撮影日時(${exif.date.replace("T", " ")})`);
-    }
-    if (exif.coords) {
-      document.getElementById("trip-coords").value = exif.coords;
-      msgs.push("撮影場所のGPS座標");
-    }
+    const msgs = [];
+    if (exif.date) { document.getElementById("trip-date").value = exif.date; msgs.push("撮影日時(" + exif.date.replace("T", " ") + ")"); }
+    if (exif.coords) { document.getElementById("trip-coords").value = exif.coords; msgs.push("撮影場所のGPS座標"); }
     if (st) {
-      if (msgs.length > 0) {
-        st.textContent = `📷 写真から ${msgs.join(" と ")} を自動反映しました！`;
-        await fetchWeatherForDateAndCoords();
-      } else {
-        st.textContent = "📸 写真をセットしました（現在地のGPS・気象データを保持しています）";
-      }
+      if (msgs.length) { st.textContent = "📷 写真から " + msgs.join(" と ") + " を自動反映しました！"; await fetchWeatherForDateAndCoords(); }
+      else { st.textContent = "📸 写真をセットしました（現在地のGPS・気象データを保持しています）"; }
     }
   } else if (type === "fish" || type === "lure") {
     const exif = await readExifData(file);
-    if (exif.coords) {
-      document.getElementById("catch-coords").value = exif.coords;
-      const cst = document.getElementById("catch-geo-status");
-      if (cst) cst.textContent = "📷 写真の撮影場所GPSを自動反映しました！";
-    }
+    if (exif.coords) { document.getElementById("catch-coords").value = exif.coords; const cst = document.getElementById("catch-geo-status"); if (cst) cst.textContent = "📷 写真の撮影場所GPSを自動反映しました！"; }
   }
-
-  const reader = new FileReader();
-  reader.onload = (e) => {
+  const rd = new FileReader();
+  rd.onload = (e) => {
     const img = new Image();
     img.onload = () => {
       const c = document.createElement("canvas");
-      let w = img.width, h = img.height, max = 1200;
-      if (w > max || h > max) {
-        if (w > h) { h = Math.round(h * max / w); w = max; }
-        else { w = Math.round(w * max / h); h = max; }
-      }
-      c.width = w; c.height = h;
-      c.getContext("2d").drawImage(img, 0, 0, w, h);
+      let w = img.width, h = img.height, m = 1200;
+      if (w > m || h > m) { if (w > h) { h = Math.round(h*m/w); w = m; } else { w = Math.round(w*m/h); h = m; } }
+      c.width = w; c.height = h; c.getContext("2d").drawImage(img, 0, 0, w, h);
       currentPhotoData[type] = c.toDataURL("image/jpeg", 0.8);
       const prev = document.getElementById(type + "-photo-preview");
       if (prev) prev.innerHTML = `<img src="${currentPhotoData[type]}">`;
     };
     img.src = e.target.result;
   };
-  reader.readAsDataURL(file);
+  rd.readAsDataURL(file);
 }
 
 function closeDirectCam() {
@@ -1705,71 +1652,61 @@ async function applySavedSpot(name, coords) {
   openConfirmMapModal('trip', coords, name, `釣行地点の確認: ${name}`);
 }
 
-let pendingMapTarget = null;
-let pendingMapCoords = '';
-let pendingMapName = '';
-
-function openConfirmMapModal(target, coords, name, titleText) {
-  pendingMapTarget = target;
-  pendingMapCoords = coords;
-  pendingMapName = name || '';
-  document.getElementById('confirm-map-title').textContent = titleText || '場所の確認';
-  const parts = coords.split(',').map(x => parseFloat(x.trim()));
-  const lat = parts.at(0), lng = parts.at(1);
-  const bbox = `${(lng-0.006).toFixed(6)}%2C${(lat-0.004).toFixed(6)}%2C${(lng+0.006).toFixed(6)}%2C${(lat+0.004).toFixed(6)}`;
-  const osmHost = new Array('www', 'openstreetmap', 'org').join('.');
-  document.getElementById('confirm-map-box').innerHTML = `<iframe width="100%" height="100%" frameborder="0" src="https://${osmHost}/export/embed.html?bbox=${bbox}&layer=mapnik&marker=${lat}%2C${lng}"></iframe>`;
+let pendingMapTarget = null, pendingMapCoords = '', pendingMapName = '', pickerLeafletMap = null, pickerMarker = null, longPressTimer = null;
+function openPinPickerMap(target) {
+  pendingMapTarget = target; pendingMapName = '';
+  document.getElementById('map-place-search-input').value = '';
+  document.getElementById('confirm-map-title').textContent = target === 'trip' ? '釣行場所の変更（長押しでピン）' : '釣れた場所の変更（長押しでピン）';
+  const curVal = document.getElementById(target === 'trip' ? 'trip-coords' : 'catch-coords').value;
+  const parts = curVal.split(',').map(x => parseFloat(x.trim()));
+  let lat = (parts.length === 2 && !isNaN(parts.at(0))) ? parts.at(0) : 36.170705;
+  let lng = (parts.length === 2 && !isNaN(parts.at(1))) ? parts.at(1) : 139.264728;
+  pendingMapCoords = lat.toFixed(6) + ', ' + lng.toFixed(6);
   document.getElementById('confirm-map-modal').classList.add('open');
+  setTimeout(() => {
+    const box = document.getElementById('confirm-map-box');
+    if (pickerLeafletMap) { pickerLeafletMap.remove(); pickerLeafletMap = null; }
+    box.innerHTML = '<div id="leaflet-picker-canvas" style="width:100%;height:100%;"></div>';
+    pickerLeafletMap = L.map('leaflet-picker-canvas').setView([lat, lng], 15);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; OpenStreetMap' }).addTo(pickerLeafletMap);
+    pickerMarker = L.marker([lat, lng], { draggable: true }).addTo(pickerLeafletMap);
+    const movePin = (ll) => { pickerMarker.setLatLng(ll); pendingMapCoords = ll.lat.toFixed(6) + ', ' + ll.lng.toFixed(6); };
+    pickerMarker.on('dragend', () => movePin(pickerMarker.getLatLng()));
+    pickerLeafletMap.on('contextmenu', (e) => movePin(e.latlng));
+    let startPt = null;
+    pickerLeafletMap.on('mousedown touchstart', (e) => { startPt = e.containerPoint; clearTimeout(longPressTimer); longPressTimer = setTimeout(() => { movePin(e.latlng); if (navigator.vibrate) navigator.vibrate(30); }, 450); });
+    pickerLeafletMap.on('mousemove touchmove', (e) => { if (startPt && e.containerPoint && startPt.distanceTo(e.containerPoint) > 10) clearTimeout(longPressTimer); });
+    pickerLeafletMap.on('mouseup touchend dragstart zoomstart', () => clearTimeout(longPressTimer));
+  }, 80);
 }
-
-function closeConfirmMapModal() {
-  document.getElementById('confirm-map-modal').classList.remove('open');
+async function searchPlaceOnPickerMap() {
+  const q = document.getElementById('map-place-search-input').value.trim();
+  if (!q) return;
+  const desc = document.getElementById('confirm-map-desc');
+  desc.textContent = '「' + q + '」を検索中...';
+  try {
+    const host = ['nominatim', 'openstreetmap', 'org'].join('.');
+    const res = await fetch('https://' + host + '/search?format=json&limit=1&countrycodes=jp&q=' + encodeURIComponent(q));
+    const list = await res.json();
+    if (list && list.length) {
+      const lat = parseFloat(list.at(0).lat), lng = parseFloat(list.at(0).lon);
+      pendingMapCoords = lat.toFixed(6) + ', ' + lng.toFixed(6); pendingMapName = q;
+      if (pickerLeafletMap && pickerMarker) { pickerLeafletMap.setView([lat, lng], 15); pickerMarker.setLatLng([lat, lng]); }
+      desc.innerHTML = '📍 <strong>' + q + '</strong> に移動しました（微調整は長押し）';
+    } else { desc.textContent = '見つかりませんでした。別の地名でお試しください。'; }
+  } catch (e) { desc.textContent = '検索に失敗しました'; }
 }
-
+function closeConfirmMapModal() { clearTimeout(longPressTimer); document.getElementById('confirm-map-modal').classList.remove('open'); }
 async function approveConfirmedMap() {
   closeConfirmMapModal();
   if (pendingMapTarget === 'trip') {
     document.getElementById('trip-coords').value = pendingMapCoords;
-    if (pendingMapName && pendingMapName !== '名称未設定' && !document.getElementById('trip-place').value.trim()) {
-      document.getElementById('trip-place').value = pendingMapName;
-    }
-    (document.getElementById('geo-status') || { style:{} }).textContent = '✅ 場所を登録しました（気象データを取得中...）';
+    if (pendingMapName && !document.getElementById('trip-place').value.trim()) document.getElementById('trip-place').value = pendingMapName;
+    document.getElementById('geo-status').textContent = '✅ 場所を変更しました（気象データ取得中...）';
     await fetchWeatherForDateAndCoords();
   } else if (pendingMapTarget === 'catch') {
     document.getElementById('catch-coords').value = pendingMapCoords;
-    document.getElementById('catch-geo-status').textContent = '✅ 釣れた場所を登録しました！';
-  }
-}
-
-function confirmCurrentGeoForTrip() {
-  const st = document.getElementById('geo-status');
-  st.textContent = '現在地を取得中...';
-  if (!navigator.geolocation) return alert('位置情報に非対応です');
-  navigator.geolocation.getCurrentPosition((pos) => {
-    const coords = `${pos.coords.latitude.toFixed(6)}, ${pos.coords.longitude.toFixed(6)}`;
-    st.textContent = '地図で場所を確認してください';
-    openConfirmMapModal('trip', coords, '', '現在地の確認（釣行開始地点）');
-  }, () => { st.textContent = '位置情報が許可されませんでした'; }, { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 });
-}
-
-function confirmCurrentGeoForCatch() {
-  const st = document.getElementById('catch-geo-status');
-  st.textContent = '現在地を取得中...';
-  if (!navigator.geolocation) return alert('位置情報に非対応です');
-  navigator.geolocation.getCurrentPosition((pos) => {
-    const coords = `${pos.coords.latitude.toFixed(6)}, ${pos.coords.longitude.toFixed(6)}`;
-    st.textContent = '地図で場所を確認してください';
-    openConfirmMapModal('catch', coords, '', '現在地の確認（釣れた場所）');
-  }, () => { st.textContent = '位置情報が許可されませんでした'; }, { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 });
-}
-
-async function confirmTripSpotForCatch() {
-  const tid = document.getElementById('catch-trip-select').value;
-  const t = (await dbGetAll('trips')).find(x => x.id === tid);
-  if (t && t.coords) {
-    openConfirmMapModal('catch', t.coords, t.placeName || '', '釣行地点の確認');
-  } else {
-    alert('この釣行には地点が登録されていません');
+    document.getElementById('catch-geo-status').textContent = '✅ 釣れた場所を変更しました！';
   }
 }
 
