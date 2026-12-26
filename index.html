@@ -1534,8 +1534,17 @@ async function handleImageUpload(input, type) {
       let w = img.width, h = img.height, max = 1200;
       if (w > max || h > max) { if (w > h) { h = Math.round(h * max / w); w = max; } else { w = Math.round(w * max / h); h = max; } }
       c.width = w; c.height = h; c.getContext("2d").drawImage(img, 0, 0, w, h);
-      currentPhotoData[type] = c.toDataURL("image/jpeg", 0.8);
-      document.getElementById(type + "-photo-preview").innerHTML = `<img src="${currentPhotoData[type]}">`;
+      if (type === "aiLure") {
+        const c2 = document.createElement("canvas");
+        let w2 = img.width, h2 = img.height, m2 = 420;
+        if (w2 > m2 || h2 > m2) { if (w2 > h2) { h2 = Math.round(h2 * m2 / w2); w2 = m2; } else { w2 = Math.round(w2 * m2 / h2); h2 = m2; } }
+        c2.width = w2; c2.height = h2; c2.getContext("2d").drawImage(img, 0, 0, w2, h2);
+        currentLurePhotos.push(c2.toDataURL("image/jpeg", 0.78));
+        renderLurePhotosPreview();
+      } else {
+        currentPhotoData[type] = c.toDataURL("image/jpeg", 0.8);
+        document.getElementById(type + "-photo-preview").innerHTML = `<img src="${currentPhotoData[type]}">`;
+      }
     };
     img.src = e.target.result;
   };
@@ -1577,40 +1586,40 @@ async function renderHome() {
 }
 
 async function openStartTrip(editObj, presetDateStr) {
-  document.getElementById('map-container').style.display = 'none';
+  (document.getElementById('map-container') || {style:{}}).style.display = 'none';
   (document.getElementById('exif-status') || { style:{} }).textContent = '';
   const places = await dbGetMeta('places') || new Array();
-  document.getElementById('place-datalist').innerHTML = places.map(p => `<option value="${p}">`).join('');
+  (document.getElementById('place-datalist') || {style:{}}).innerHTML = places.map(p => `<option value="${p}">`).join('');
 
   if (editObj) {
-    document.getElementById('edit-trip-id').value = editObj.id;
+    (document.getElementById('edit-trip-id') || {style:{}}).value = editObj.id;
     currentPhotoData.trip = editObj.spotPhoto || null;
-    document.getElementById('trip-photo-preview').innerHTML = editObj.spotPhoto ? `<img src="${editObj.spotPhoto}">` : '<span style="font-size:28px;display:block;margin-bottom:4px;">📸</span><strong>ここをタップしてカメラ撮影 / 写真選択</strong>';
-    document.getElementById('trip-date').value = editObj.startedAt;
-    document.getElementById('trip-coords').value = editObj.coords || '';
-    document.getElementById('trip-place').value = editObj.placeName || '';
-    document.getElementById('trip-weather').value = editObj.weather || '';
-    document.getElementById('trip-temp').value = editObj.tempC || '';
-    document.getElementById('trip-wind').value = editObj.wind || '';
-    document.getElementById('trip-pressure').value = editObj.pressure || '';
-    document.getElementById('trip-water-temp').value = editObj.waterTemp || '';
-    document.getElementById('trip-memo').value = editObj.memo || '';
+    (document.getElementById('trip-photo-preview') || {style:{}}).innerHTML = editObj.spotPhoto ? `<img src="${editObj.spotPhoto}">` : '<span style="font-size:28px;display:block;margin-bottom:4px;">📸</span><strong>ここをタップしてカメラ撮影 / 写真選択</strong>';
+    (document.getElementById('trip-date') || {style:{}}).value = editObj.startedAt;
+    (document.getElementById('trip-coords') || {style:{}}).value = editObj.coords || '';
+    (document.getElementById('trip-place') || {style:{}}).value = editObj.placeName || '';
+    (document.getElementById('trip-weather') || {style:{}}).value = editObj.weather || '';
+    (document.getElementById('trip-temp') || {style:{}}).value = editObj.tempC || '';
+    (document.getElementById('trip-wind') || {style:{}}).value = editObj.wind || '';
+    (document.getElementById('trip-pressure') || {style:{}}).value = editObj.pressure || '';
+    (document.getElementById('trip-water-temp') || {style:{}}).value = editObj.waterTemp || '';
+    (document.getElementById('trip-memo') || {style:{}}).value = editObj.memo || '';
     (document.getElementById('geo-status') || { style:{} }).textContent = '編集中（再取得で現在地に更新できます）';
-    document.getElementById('save-trip-btn').textContent = '変更を保存する';
+    (document.getElementById('save-trip-btn') || {style:{}}).textContent = '変更を保存する';
     showScreen('start-trip');
   } else {
-    document.getElementById('edit-trip-id').value = '';
+    (document.getElementById('edit-trip-id') || {style:{}}).value = '';
     currentPhotoData.trip = null;
-    document.getElementById('trip-photo-preview').innerHTML = '<span style="font-size:28px;display:block;margin-bottom:4px;">📸</span><strong>ここをタップしてカメラ撮影 / 写真選択</strong>';
+    (document.getElementById('trip-photo-preview') || {style:{}}).innerHTML = '<span style="font-size:28px;display:block;margin-bottom:4px;">📸</span><strong>ここをタップしてカメラ撮影 / 写真選択</strong>';
     if (presetDateStr) {
-      document.getElementById('trip-date').value = presetDateStr + 'T06:00';
+      (document.getElementById('trip-date') || {style:{}}).value = presetDateStr + 'T06:00';
       (document.getElementById('geo-status') || { style:{} }).textContent = '過去日の登録（写真を入れると撮影日時に自動更新されます）';
     } else {
       const now = new Date(); now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
-      document.getElementById('trip-date').value = now.toISOString().slice(0, 16);
+      (document.getElementById('trip-date') || {style:{}}).value = now.toISOString().slice(0, 16);
     }
     new Array('trip-coords', 'trip-place', 'trip-weather', 'trip-temp', 'trip-wind', 'trip-pressure', 'trip-water-temp', 'trip-memo').forEach(id => document.getElementById(id).value = '');
-    document.getElementById('save-trip-btn').textContent = presetDateStr ? 'この日の釣行を記録する' : 'この内容で釣行を開始・記録';
+    (document.getElementById('save-trip-btn') || {style:{}}).textContent = presetDateStr ? 'この日の釣行を記録する' : 'この内容で釣行を開始・記録';
     showScreen('start-trip');
     if (!presetDateStr) fetchGeoAndWeather();
   }
@@ -1619,7 +1628,7 @@ async function openStartTrip(editObj, presetDateStr) {
 function toggleMap() {
   const box = document.getElementById('map-container');
   if (box.style.display === 'block') { box.style.display = 'none'; return; }
-  const coords = document.getElementById('trip-coords').value.split(',').map(s => parseFloat(s.trim()));
+  const coords = (document.getElementById('trip-coords') || {style:{}}).value.split(',').map(s => parseFloat(s.trim()));
   if (coords.length !== 2 || isNaN(coords.at(0)) || isNaN(coords.at(1))) return alert('先に現在地の座標を取得または入力してください');
   const lat = coords.at(0), lng = coords.at(1), d = 0.005;
   const mHost = new Array('www', 'openstreetmap', 'org').join('.');
@@ -1952,9 +1961,27 @@ async function quickAddLureFromPicker(presetName) {
   await selectLure(newItem.id);
 }
 
+let currentLurePhotos = new Array();
+
+function renderLurePhotosPreview() {
+  const box = document.getElementById('lure-photos-list');
+  if (!box) return;
+  box.innerHTML = currentLurePhotos.map((src, idx) => `
+    <div style="position:relative;flex-shrink:0;">
+      <img src="${src}" onclick="openPhotoZoom(this.src)" style="width:68px;height:68px;object-fit:cover;border-radius:10px;border:1px solid var(--border);cursor:zoom-in;">
+      <button type="button" onclick="removeLurePhotoAt(${idx})" style="position:absolute;top:-5px;right:-5px;width:22px;height:22px;border-radius:50%;background:#ef4444;color:#fff;border:none;font-size:12px;font-weight:700;cursor:pointer;">✕</button>
+    </div>
+  `).join('');
+}
+
+function removeLurePhotoAt(idx) {
+  currentLurePhotos.splice(idx, 1);
+  renderLurePhotosPreview();
+}
+
 async function openLureAddModal() {
   currentPhotoData.aiLure = null;
-  document.getElementById('ai-lure-preview').innerHTML = '📷 ルアーを撮影 / 選択（一覧に写真表示）';
+  document.getElementById('ai-lure-preview').innerHTML = '📷 ルアー写真を追加（何枚でも可・一覧に表示）'; renderLurePhotosPreview();
   
   const makers = await dbGetMeta('makers') || new Array();
   document.getElementById('maker-datalist').innerHTML = makers.map(m => `<option value="${m}">`).join('');
@@ -1993,7 +2020,8 @@ async function saveNewLure() {
     cat: document.getElementById('new-lure-cat').value,
     type: document.getElementById('new-lure-type').value,
     weight: document.getElementById('new-lure-weight').value,
-    photo: thumbPhoto
+    photo: currentLurePhotos.at(0) || null,
+    photos: [...currentLurePhotos]
   };
   const editId = document.getElementById('edit-lure-id').value;
   const lures = await dbGetMeta('lures') || new Array();
@@ -2249,9 +2277,10 @@ async function renderTackleList() {
     document.getElementById('tackle-list').innerHTML = lures.length === 0
       ? `<div class="card" style="text-align:center;color:var(--muted);font-size:13px;">まだ登録ルアーがありません</div>`
       : lures.map(l => {
-          const imgHtml = l.photo
-            ? `<img src="${l.photo}" onclick="openPhotoZoom(this.src)" style="width:54px;height:54px;object-fit:cover;border-radius:10px;border:1px solid var(--border);flex-shrink:0;cursor:zoom-in;">`
-            : `<div style="width:54px;height:54px;border-radius:10px;background:#f1f5f9;border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;">🪝</div>`;
+          const pList = Array.isArray(l.photos) && l.photos.length > 0 ? l.photos : (l.photo ? [l.photo] : []);
+          const imgHtml = pList.length > 0
+            ? `<div style="display:flex;gap:4px;overflow-x:auto;max-width:125px;flex-shrink:0;">${pList.map(src => `<img src="${src}" onclick="openPhotoZoom(this.src)" style="width:52px;height:52px;object-fit:cover;border-radius:10px;border:1px solid var(--border);flex-shrink:0;cursor:zoom-in;">`).join('')}</div>`
+            : `<div style="width:52px;height:52px;border-radius:10px;background:#f1f5f9;border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;">🪝</div>`;
           return `<div class="card row-between" style="gap:10px;"><div style="display:flex;align-items:center;gap:12px;min-width:0;flex:1;">${imgHtml}<div style="min-width:0;"><div style="font-weight:700;word-break:break-word;">${l.maker} ${l.name}</div><div style="font-size:12px;color:var(--muted);margin-top:2px;">${new Array(l.cat, l.type, l.weight).filter(Boolean).join(' / ')}</div></div></div><div style="display:flex;gap:4px;flex-shrink:0;"><button class="btn btn-secondary btn-sm" onclick="openLureAddModal('${l.id}')">編集</button><button class="btn btn-danger btn-sm" onclick="deleteLure('${l.id}')">削除</button></div></div>`;
         }).join('');
     return;
