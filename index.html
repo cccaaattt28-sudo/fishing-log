@@ -1517,7 +1517,7 @@ async function handleImageUpload(input, type) {
       st.textContent = `📷 写真から ${msgs.join(" と ")} を自動反映しました！`;
       await fetchWeatherForDateAndCoords();
     } else {
-      st.textContent = "※写真に日時・GPSデータが含まれていないため手入力・再取得をご利用ください";
+      st.textContent = "📸 写真をセットしました（現在地のGPS・気象データを保持しています。別の場所にする場合は下のボタンから変更可）";
     }
   } else if (type === "fish" || type === "lure") {
     const exif = await readExifData(file);
