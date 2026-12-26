@@ -144,16 +144,14 @@
       <input type="file" id="trip-photo-input" accept="image/*" style="display:none" onchange="handleImageUpload(this, 'trip')">
       <span id="exif-status" style="font-size:11px; color:var(--primary); display:block; margin-top:4px;"></span>
       <label class="label">開始日時</label><input type="datetime-local" id="trip-date" onchange="fetchWeatherForDateAndCoords()">
-      <label class="label">現在地（高精度GPS自動取得・手入力可）</label>
+      <label class="field-label">釣り場の位置登録</label>
       <input type="hidden" id="trip-coords">
-      <div style="display:flex;gap:8px;margin-top:4px;">
+      <div style="display:flex;gap:8px;margin-top:4px;margin-bottom:6px;">
         <button type="button" class="btn btn-secondary" style="flex:1;" onclick="openSavedSpotsPicker()">📍 釣行地点</button>
         <button type="button" class="btn btn-secondary" style="flex:1;" onclick="confirmCurrentGeoForTrip()">📡 現在地</button>
       </div>
-      <span id="geo-status" style="font-size:12px; color:var(--muted); display:block; margin-top:4px;"></span>
-      <button type="button" class="btn btn-secondary btn-sm" style="margin-top:6px; width:100%;" onclick="toggleMap()">🗺️ 地図（マップ）を表示 / 閉じる</button>
-      <div id="map-container"><iframe id="map-iframe"></iframe></div>
-      <label class="label">場所名（履歴から選択・新規入力）</label>
+      <div id="geo-status" style="font-size:12px;color:var(--primary);font-weight:700;margin-bottom:8px;"></div>
+      <label class="field-label">場所名（履歴から選択・新規入力）</label>
       <input type="text" id="trip-place" list="place-datalist" placeholder="例: 霞ヶ浦 土浦港（過去の場所も選択可）">
       <datalist id="place-datalist"></datalist>
       <div class="grid-2">
@@ -173,14 +171,18 @@
     </div>
   </section>
 
-  <section id="scr-catch" class="screen">
+  <section id="scr-catch" class="screen" style="padding-bottom:140px;">
     <div class="card">
       <input type="hidden" id="edit-catch-id">
       <label class="label">紐づく釣行</label><select id="catch-trip-select"></select>
-      <label class="label">釣れた場所のGPS座標（高精度自動取得）</label>
-      <div class="row-between"><input type="text" id="catch-coords" placeholder="釣れた場所の緯度, 経度"><button type="button" class="btn btn-secondary btn-sm" onclick="copyTripCoordsToCatch()">釣行地点</button><button type="button" class="btn btn-secondary btn-sm" onclick="fetchCatchCoords()">現在地</button></div>
-      <span id="catch-geo-status" style="font-size:11px; color:var(--muted);"></span>
-      <label class="label">写真（どちらか片方でもOK）</label>
+      <label class="field-label">釣れた場所の位置登録</label>
+      <input type="hidden" id="catch-coords">
+      <div style="display:flex;gap:8px;margin-top:4px;margin-bottom:6px;">
+        <button type="button" class="btn btn-secondary" style="flex:1;" onclick="confirmTripSpotForCatch()">📍 釣行地点</button>
+        <button type="button" class="btn btn-secondary" style="flex:1;" onclick="confirmCurrentGeoForCatch()">📡 現在地</button>
+      </div>
+      <div id="catch-geo-status" style="font-size:12px;color:var(--primary);font-weight:700;margin-bottom:8px;"></div>
+      <label class="field-label">写真（どちらか片方でもOK）</label>
       <div class="grid-2">
         <div class="photo-box" onclick="document.getElementById('fish-photo-input').click()"><div id="fish-photo-preview">🐟 魚の写真</div></div>
         <div class="photo-box" onclick="document.getElementById('lure-photo-input').click()"><div id="lure-photo-preview">🪝 ルアー/リグ</div></div>
@@ -210,8 +212,8 @@
       <select id="catch-length-select"></select>
     </div>
     <div class="fixed-action">
-      <button class="btn btn-primary" onclick="saveCatch()">釣果を保存</button>
-      <button class="btn btn-secondary" onclick="cancelEditOrHome()">キャンセル</button>
+      <div style="margin-top:20px;margin-bottom:40px;display:flex;flex-direction:column;gap:10px;"><button class="btn btn-primary" onclick="saveCatch()">釣果を保存</button>
+      <button class="btn btn-secondary" onclick="cancelEditOrHome()">キャンセル</button></div>
     </div>
   </section>
   <section id="scr-map" class="screen">
@@ -2236,7 +2238,7 @@ function switchTackleTab(type, btn) {
   currentTackleTab = type;
   document.querySelectorAll('.sub-tab').forEach(b => b.classList.remove('active'));
   btn.classList.add('active');
-  document.getElementById('tackle-add-btn').textContent = type === 'lure' ? '＋ 新しいルアーを登録（AI判別可）' : '＋ 新しく登録する';
+  document.getElementById('tackle-add-btn').textContent = type === 'lure' ? '＋ 新しいルアーを登録' : '＋ 新しく登録する';
   renderTackleList();
 }
 async function renderTackleList() {
