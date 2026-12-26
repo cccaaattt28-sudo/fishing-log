@@ -145,7 +145,11 @@
       <span id="exif-status" style="font-size:11px; color:var(--primary); display:block; margin-top:4px;"></span>
       <label class="label">開始日時</label><input type="datetime-local" id="trip-date" onchange="fetchWeatherForDateAndCoords()">
       <label class="label">現在地（高精度GPS自動取得・手入力可）</label>
-      <div class="row-between"><input type="text" id="trip-coords" placeholder="緯度, 経度"><button type="button" class="btn btn-secondary btn-sm" onclick="openSavedSpotsPicker()">釣行地点</button><button type="button" class="btn btn-secondary btn-sm" onclick="fetchGeoAndWeather()">現在地</button></div>
+      <input type="hidden" id="trip-coords">
+      <div style="display:flex;gap:8px;margin-top:4px;">
+        <button type="button" class="btn btn-secondary" style="flex:1;" onclick="openSavedSpotsPicker()">📍 釣行地点</button>
+        <button type="button" class="btn btn-secondary" style="flex:1;" onclick="confirmCurrentGeoForTrip()">📡 現在地</button>
+      </div>
       <span id="geo-status" style="font-size:12px; color:var(--muted); display:block; margin-top:4px;"></span>
       <button type="button" class="btn btn-secondary btn-sm" style="margin-top:6px; width:100%;" onclick="toggleMap()">🗺️ 地図（マップ）を表示 / 閉じる</button>
       <div id="map-container"><iframe id="map-iframe"></iframe></div>
@@ -337,7 +341,7 @@
         <button class="btn btn-secondary btn-sm" onclick="closeLureAddModal()">閉じる</button>
       </div>
       <div style="padding:14px; overflow-y:auto;">
-        <label class="label">ルアー写真（AI自動判別用・任意）</label>
+        <label class="label">ルアー写真（任意・一覧に表示）</label>
         <div class="photo-box" style="min-height:90px;" onclick="document.getElementById('ai-lure-input').click()">
           <div id="ai-lure-preview">📷 ルアーを撮影 / 選択（一覧に写真表示）</div>
         </div>
@@ -433,6 +437,23 @@
     </div>
   </div>
 
+  <div id="confirm-map-modal" class="modal-bg" onclick="if(event.target===this) closeConfirmMapModal()">
+    <div class="modal-sheet" style="height:auto; max-height:85vh;">
+      <div class="modal-head">
+        <strong id="confirm-map-title">場所の確認</strong>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="closeConfirmMapModal()">閉じる</button>
+      </div>
+      <div style="padding:12px 14px 20px;">
+        <div id="confirm-map-desc" style="font-size:13px;color:var(--muted);margin-bottom:8px;">地図で場所を確認し、合っていれば「OK（この場所で登録）」を押してください。</div>
+        <div id="confirm-map-box" style="width:100%;height:260px;border-radius:12px;overflow:hidden;border:1px solid var(--border);background:#e2e8f0;"></div>
+        <div style="display:flex;gap:8px;margin-top:14px;">
+          <button type="button" class="btn btn-primary" style="flex:2;" onclick="approveConfirmedMap()">✅ OK（この場所で登録）</button>
+          <button type="button" class="btn btn-secondary" style="flex:1;" onclick="closeConfirmMapModal()">キャンセル</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <div id="photo-zoom-modal" onclick="closePhotoZoom()">
     <img id="photo-zoom-img" src="">
     <button class="btn btn-secondary btn-sm" style="margin-top:14px;">✕ 閉じる</button>
@@ -463,7 +484,7 @@
         <button class="btn btn-secondary btn-sm" onclick="closeLureAddModal()">閉じる</button>
       </div>
       <div style="padding:14px; overflow-y:auto;">
-        <label class="label">ルアー写真（AI自動判別用・任意）</label>
+        <label class="label">ルアー写真（任意・一覧に表示）</label>
         <div class="photo-box" style="min-height:90px;" onclick="document.getElementById('ai-lure-input').click()">
           <div id="ai-lure-preview">📷 ルアーを撮影 / 選択（一覧に写真表示）</div>
         </div>
@@ -579,7 +600,7 @@
         <button class="btn btn-secondary btn-sm" onclick="closeLureAddModal()">閉じる</button>
       </div>
       <div style="padding:14px; overflow-y:auto;">
-        <label class="label">ルアー写真（AI自動判別用・任意）</label>
+        <label class="label">ルアー写真（任意・一覧に表示）</label>
         <div class="photo-box" style="min-height:90px;" onclick="document.getElementById('ai-lure-input').click()">
           <div id="ai-lure-preview">📷 ルアーを撮影 / 選択（一覧に写真表示）</div>
         </div>
@@ -695,7 +716,7 @@
         <button class="btn btn-secondary btn-sm" onclick="closeLureAddModal()">閉じる</button>
       </div>
       <div style="padding:14px; overflow-y:auto;">
-        <label class="label">ルアー写真（AI自動判別用・任意）</label>
+        <label class="label">ルアー写真（任意・一覧に表示）</label>
         <div class="photo-box" style="min-height:90px;" onclick="document.getElementById('ai-lure-input').click()">
           <div id="ai-lure-preview">📷 ルアーを撮影 / 選択（一覧に写真表示）</div>
         </div>
@@ -811,7 +832,7 @@
         <button class="btn btn-secondary btn-sm" onclick="closeLureAddModal()">閉じる</button>
       </div>
       <div style="padding:14px; overflow-y:auto;">
-        <label class="label">ルアー写真（AI自動判別用・任意）</label>
+        <label class="label">ルアー写真（任意・一覧に表示）</label>
         <div class="photo-box" style="min-height:90px;" onclick="document.getElementById('ai-lure-input').click()">
           <div id="ai-lure-preview">📷 ルアーを撮影 / 選択（一覧に写真表示）</div>
         </div>
@@ -927,7 +948,7 @@
         <button class="btn btn-secondary btn-sm" onclick="closeLureAddModal()">閉じる</button>
       </div>
       <div style="padding:14px; overflow-y:auto;">
-        <label class="label">ルアー写真（AI自動判別用・任意）</label>
+        <label class="label">ルアー写真（任意・一覧に表示）</label>
         <div class="photo-box" style="min-height:90px;" onclick="document.getElementById('ai-lure-input').click()">
           <div id="ai-lure-preview">📷 ルアーを撮影 / 選択（一覧に写真表示）</div>
         </div>
@@ -1043,7 +1064,7 @@
         <button class="btn btn-secondary btn-sm" onclick="closeLureAddModal()">閉じる</button>
       </div>
       <div style="padding:14px; overflow-y:auto;">
-        <label class="label">ルアー写真（AI自動判別用・任意）</label>
+        <label class="label">ルアー写真（任意・一覧に表示）</label>
         <div class="photo-box" style="min-height:90px;" onclick="document.getElementById('ai-lure-input').click()">
           <div id="ai-lure-preview">📷 ルアーを撮影 / 選択（一覧に写真表示）</div>
         </div>
@@ -1159,7 +1180,7 @@
         <button class="btn btn-secondary btn-sm" onclick="closeLureAddModal()">閉じる</button>
       </div>
       <div style="padding:14px; overflow-y:auto;">
-        <label class="label">ルアー写真（AI自動判別用・任意）</label>
+        <label class="label">ルアー写真（任意・一覧に表示）</label>
         <div class="photo-box" style="min-height:90px;" onclick="document.getElementById('ai-lure-input').click()">
           <div id="ai-lure-preview">📷 ルアーを撮影 / 選択（一覧に写真表示）</div>
         </div>
@@ -1634,12 +1655,76 @@ function closeSavedSpotsPicker() {
 }
 
 async function applySavedSpot(name, coords) {
-  document.getElementById('trip-coords').value = coords;
-  if (name && name !== '名称未設定' && !document.getElementById('trip-place').value.trim()) {
-    document.getElementById('trip-place').value = name;
-  }
   closeSavedSpotsPicker();
-  await fetchWeatherForDateAndCoords();
+  openConfirmMapModal('trip', coords, name, `釣行地点の確認: ${name}`);
+}
+
+let pendingMapTarget = null;
+let pendingMapCoords = '';
+let pendingMapName = '';
+
+function openConfirmMapModal(target, coords, name, titleText) {
+  pendingMapTarget = target;
+  pendingMapCoords = coords;
+  pendingMapName = name || '';
+  document.getElementById('confirm-map-title').textContent = titleText || '場所の確認';
+  const parts = coords.split(',').map(x => parseFloat(x.trim()));
+  const lat = parts.at(0), lng = parts.at(1);
+  const bbox = `${(lng-0.006).toFixed(6)}%2C${(lat-0.004).toFixed(6)}%2C${(lng+0.006).toFixed(6)}%2C${(lat+0.004).toFixed(6)}`;
+  const osmHost = new Array('www', 'openstreetmap', 'org').join('.');
+  document.getElementById('confirm-map-box').innerHTML = `<iframe width="100%" height="100%" frameborder="0" src="https://${osmHost}/export/embed.html?bbox=${bbox}&layer=mapnik&marker=${lat}%2C${lng}"></iframe>`;
+  document.getElementById('confirm-map-modal').classList.add('open');
+}
+
+function closeConfirmMapModal() {
+  document.getElementById('confirm-map-modal').classList.remove('open');
+}
+
+async function approveConfirmedMap() {
+  closeConfirmMapModal();
+  if (pendingMapTarget === 'trip') {
+    document.getElementById('trip-coords').value = pendingMapCoords;
+    if (pendingMapName && pendingMapName !== '名称未設定' && !document.getElementById('trip-place').value.trim()) {
+      document.getElementById('trip-place').value = pendingMapName;
+    }
+    document.getElementById('geo-status').textContent = '✅ 場所を登録しました（気象データを取得中...）';
+    await fetchWeatherForDateAndCoords();
+  } else if (pendingMapTarget === 'catch') {
+    document.getElementById('catch-coords').value = pendingMapCoords;
+    document.getElementById('catch-geo-status').textContent = '✅ 釣れた場所を登録しました！';
+  }
+}
+
+function confirmCurrentGeoForTrip() {
+  const st = document.getElementById('geo-status');
+  st.textContent = '現在地を取得中...';
+  if (!navigator.geolocation) return alert('位置情報に非対応です');
+  navigator.geolocation.getCurrentPosition((pos) => {
+    const coords = `${pos.coords.latitude.toFixed(6)}, ${pos.coords.longitude.toFixed(6)}`;
+    st.textContent = '地図で場所を確認してください';
+    openConfirmMapModal('trip', coords, '', '現在地の確認（釣行開始地点）');
+  }, () => { st.textContent = '位置情報が許可されませんでした'; }, { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 });
+}
+
+function confirmCurrentGeoForCatch() {
+  const st = document.getElementById('catch-geo-status');
+  st.textContent = '現在地を取得中...';
+  if (!navigator.geolocation) return alert('位置情報に非対応です');
+  navigator.geolocation.getCurrentPosition((pos) => {
+    const coords = `${pos.coords.latitude.toFixed(6)}, ${pos.coords.longitude.toFixed(6)}`;
+    st.textContent = '地図で場所を確認してください';
+    openConfirmMapModal('catch', coords, '', '現在地の確認（釣れた場所）');
+  }, () => { st.textContent = '位置情報が許可されませんでした'; }, { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 });
+}
+
+async function confirmTripSpotForCatch() {
+  const tid = document.getElementById('catch-trip-select').value;
+  const t = (await dbGetAll('trips')).find(x => x.id === tid);
+  if (t && t.coords) {
+    openConfirmMapModal('catch', t.coords, t.placeName || '', '釣行地点の確認');
+  } else {
+    alert('この釣行には地点が登録されていません');
+  }
 }
 
 function fetchGeoAndWeather() {
