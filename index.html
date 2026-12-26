@@ -210,6 +210,8 @@
       <div class="row-between"><select id="catch-species-select"></select><button type="button" class="btn btn-secondary btn-sm" onclick="quickAddMaster('species')">＋追加</button></div>
       <label class="label">サイズ cm（縦スクロール選択）</label>
       <select id="catch-length-select"></select>
+      <label class="field-label">重さ（g・任意）</label>
+      <input type="number" id="catch-weight" inputmode="numeric" placeholder="例: 1250">
     </div>
     <div class="fixed-action">
       <div style="margin-top:20px;margin-bottom:40px;display:flex;flex-direction:column;gap:10px;"><button class="btn btn-primary" onclick="saveCatch()">釣果を保存</button>
@@ -1576,7 +1578,7 @@ async function renderHome() {
 
 async function openStartTrip(editObj, presetDateStr) {
   document.getElementById('map-container').style.display = 'none';
-  document.getElementById('exif-status').textContent = '';
+  (document.getElementById('exif-status') || { style:{} }).textContent = '';
   const places = await dbGetMeta('places') || new Array();
   document.getElementById('place-datalist').innerHTML = places.map(p => `<option value="${p}">`).join('');
 
@@ -1593,7 +1595,7 @@ async function openStartTrip(editObj, presetDateStr) {
     document.getElementById('trip-pressure').value = editObj.pressure || '';
     document.getElementById('trip-water-temp').value = editObj.waterTemp || '';
     document.getElementById('trip-memo').value = editObj.memo || '';
-    document.getElementById('geo-status').textContent = '編集中（再取得で現在地に更新できます）';
+    (document.getElementById('geo-status') || { style:{} }).textContent = '編集中（再取得で現在地に更新できます）';
     document.getElementById('save-trip-btn').textContent = '変更を保存する';
     showScreen('start-trip');
   } else {
@@ -1602,7 +1604,7 @@ async function openStartTrip(editObj, presetDateStr) {
     document.getElementById('trip-photo-preview').innerHTML = '<span style="font-size:28px;display:block;margin-bottom:4px;">📸</span><strong>ここをタップしてカメラ撮影 / 写真選択</strong>';
     if (presetDateStr) {
       document.getElementById('trip-date').value = presetDateStr + 'T06:00';
-      document.getElementById('geo-status').textContent = '過去日の登録（写真を入れると撮影日時に自動更新されます）';
+      (document.getElementById('geo-status') || { style:{} }).textContent = '過去日の登録（写真を入れると撮影日時に自動更新されます）';
     } else {
       const now = new Date(); now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
       document.getElementById('trip-date').value = now.toISOString().slice(0, 16);
@@ -1689,7 +1691,7 @@ async function approveConfirmedMap() {
     if (pendingMapName && pendingMapName !== '名称未設定' && !document.getElementById('trip-place').value.trim()) {
       document.getElementById('trip-place').value = pendingMapName;
     }
-    document.getElementById('geo-status').textContent = '✅ 場所を登録しました（気象データを取得中...）';
+    (document.getElementById('geo-status') || { style:{} }).textContent = '✅ 場所を登録しました（気象データを取得中...）';
     await fetchWeatherForDateAndCoords();
   } else if (pendingMapTarget === 'catch') {
     document.getElementById('catch-coords').value = pendingMapCoords;
