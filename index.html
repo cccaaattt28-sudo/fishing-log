@@ -127,6 +127,16 @@
   </style>
 </head>
 <body>
+  <div id="direct-cam-overlay" onclick="if(event.target.id==='direct-cam-overlay' || event.target.closest('#dc-instant-box')) { localStorage.setItem('dc_ts', String(Date.now())); document.getElementById('direct-cam-input').click(); }">
+    <button type="button" onclick="event.stopPropagation(); closeDirectCam()" style="position:fixed; top:max(16px, env(safe-area-inset-top)); right:18px; width:44px; height:44px; border-radius:50%; background:rgba(255,255,255,0.2); color:#fff; border:1px solid rgba(255,255,255,0.4); font-size:22px; font-weight:700; display:flex; align-items:center; justify-content:center; cursor:pointer; z-index:10000;">✕</button>
+    <div id="dc-instant-box" style="width:100%; max-width:320px;">
+      <div style="font-size:54px; margin-bottom:16px;">📸</div>
+      <button type="button" class="btn btn-primary btn-hero" style="width:100%; margin-bottom:14px;">タップして撮影</button>
+      <div style="font-size:12px; color:#94a3b8;">画面タップでカメラ起動 / 右上の ✕ で通常画面へ</div>
+    </div>
+    <input type="file" id="direct-cam-input" accept="image/*" capture="environment" style="display:none" onchange="handleDirectCamCapture(this)">
+  </div>
+
 <div id="app">
   <header><h1 id="header-title">今日の釣り</h1></header>
   <section id="scr-home" class="screen active">
@@ -413,16 +423,6 @@
         <button class="btn btn-primary" style="margin-top:16px;" onclick="saveNewLure()">このルアーを登録する</button>
       </div>
     </div>
-  </div>
-
-  <div id="direct-cam-overlay" onclick="if(event.target.id==='direct-cam-overlay' || event.target.closest('#dc-instant-box')) { localStorage.setItem('dc_ts', String(Date.now())); document.getElementById('direct-cam-input').click(); }">
-    <button type="button" onclick="event.stopPropagation(); closeDirectCam()" style="position:fixed; top:max(16px, env(safe-area-inset-top)); right:18px; width:44px; height:44px; border-radius:50%; background:rgba(255,255,255,0.2); color:#fff; border:1px solid rgba(255,255,255,0.4); font-size:22px; font-weight:700; display:flex; align-items:center; justify-content:center; cursor:pointer; z-index:1000;">✕</button>
-    <div id="dc-instant-box" style="width:100%; max-width:320px;">
-      <div style="font-size:54px; margin-bottom:16px;">📸</div>
-      <button type="button" class="btn btn-primary btn-hero" style="width:100%; margin-bottom:14px;">タップして撮影</button>
-      <div style="font-size:12px; color:#94a3b8;">画面タップでカメラ起動 / 右上の ✕ で通常画面へ</div>
-    </div>
-    <input type="file" id="direct-cam-input" accept="image/*" capture="environment" style="display:none" onchange="handleDirectCamCapture(this)">
   </div>
 
   <div id="spot-picker-modal" class="modal-bg" onclick="if(event.target===this) closeSavedSpotsPicker()">
@@ -1326,7 +1326,7 @@ function showScreen(name, navBtn) {
     document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
     navBtn.classList.add('active');
   }
-  const titles = { home: '今日の釣り', 'start-trip': '釣行の記録', catch: '釣果の記録', map: '実績マップ', calendar: '釣行カレンダー', 'day-detail': '1日の詳細', tackle: 'マイタックル', 'tackle-form': 'タックル登録', settings: '設定・管理 v2.2' };
+  const titles = { home: '今日の釣り', 'start-trip': '釣行の記録', catch: '釣果の記録', map: '実績マップ', calendar: '釣行カレンダー', 'day-detail': '1日の詳細', tackle: 'マイタックル', 'tackle-form': 'タックル登録', settings: '設定・管理 v2.4' };
   document.getElementById('header-title').textContent = titles[name] || '釣りログ';
   if (name === 'home') renderHome();
   if (name === 'calendar') renderCalendar();
