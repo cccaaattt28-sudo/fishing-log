@@ -356,7 +356,7 @@
       <div style="padding:14px; overflow-y:auto;">
         <label class="label">ルアー写真（任意・一覧に表示）</label>
         <div id="ai-lure-preview" class="photo-box" style="height:80px;cursor:pointer;" onclick="document.getElementById('ai-lure-file-input').click()">📷 ＋ ルアー写真を撮影 / 選択して追加（何枚でも可）</div>
-      <input type="file" id="ai-lure-file-input" accept="image/*" style="display:none" onchange="handleImageUpload(this, 'aiLure')">
+      <input type="file" id="ai-lure-file-input" accept="image/*" multiple style="display:none" onchange="handleImageUpload(this, 'aiLure')">
       <div id="lure-photos-list" style="display:flex;gap:8px;overflow-x:auto;padding-top:8px;"></div>
       <label class="label">メーカー名（選択または新規入力）</label>
         <input type="text" id="new-lure-maker" list="maker-datalist" placeholder="例: ボトムアップ">
@@ -1327,7 +1327,7 @@ function showScreen(name, navBtn) {
     document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
     navBtn.classList.add('active');
   }
-  const titles = { home: '今日の釣り', 'start-trip': '釣行の記録', catch: '釣果の記録', map: '実績マップ', calendar: '釣行カレンダー', 'day-detail': '1日の詳細', tackle: 'マイタックル', 'tackle-form': 'タックル登録', settings: '設定・管理 v3.0' };
+  const titles = { home: '今日の釣り', 'start-trip': '釣行の記録', catch: '釣果の記録', map: '実績マップ', calendar: '釣行カレンダー', 'day-detail': '1日の詳細', tackle: 'マイタックル', 'tackle-form': 'タックル登録', settings: '設定・管理 v3.2' };
   document.getElementById('header-title').textContent = titles[name] || '釣りログ';
   if (name === 'home') renderHome();
   if (name === 'calendar') renderCalendar();
@@ -1494,21 +1494,29 @@ async function handleImageUpload(input, type) {
   const file = input.files && input.files.item(0);
   if (!file) return;
   if (type === "aiLure") {
-    const rd = new FileReader();
-    rd.onload = (e) => {
-      const img = new Image();
-      img.onload = () => {
-        const c = document.createElement("canvas");
-        let w = img.width, h = img.height, m = 420;
-        if (w > m || h > m) { if (w > h) { h = Math.round(h*m/w); w = m; } else { w = Math.round(w*m/h); h = m; } }
-        c.width = w; c.height = h; c.getContext("2d").drawImage(img, 0, 0, w, h);
-        currentLurePhotos.push(c.toDataURL("image/jpeg", 0.78));
-        renderLurePhotosPreview();
-        input.value = "";
-      };
-      img.src = e.target.result;
-    };
-    rd.readAsDataURL(file);
+    const allFiles = Array.from(input.files || []);
+    for (const fItem of allFiles) {
+      await new Promise((r) => {
+        const rd = new FileReader();
+        rd.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            const c = document.createElement("canvas");
+            let w = img.width, h = img.height, m = 420;
+            if (w > m || h > m) { if (w > h) { h = Math.round(h*m/w); w = m; } else { w = Math.round(w*m/h); h = m; } }
+            c.width = w; c.height = h; c.getContext("2d").drawImage(img, 0, 0, w, h);
+            currentLurePhotos.push(c.toDataURL("image/jpeg", 0.78));
+            renderLurePhotosPreview();
+            r();
+          };
+          img.onerror = () => r();
+          img.src = e.target.result;
+        };
+        rd.onerror = () => r();
+        rd.readAsDataURL(fItem);
+      });
+    }
+    input.value = "";
     return;
   }
   if (type === "trip") {
@@ -1695,7 +1703,7 @@ function openPinPickerMap(target) {
     pickerLeafletMap.on('mousedown touchstart', (e) => { startPt = e.containerPoint; clearTimeout(longPressTimer); longPressTimer = setTimeout(() => { movePin(e.latlng); if (navigator.vibrate) navigator.vibrate(30); }, 450); });
     pickerLeafletMap.on('mousemove touchmove', (e) => { if (startPt && e.containerPoint && startPt.distanceTo(e.containerPoint) > 10) clearTimeout(longPressTimer); });
     pickerLeafletMap.on('mouseup touchend dragstart zoomstart', () => clearTimeout(longPressTimer));
-    setTimeout(() => { if (pickerLeafletMap) pickerLeafletMap.invalidateSize(); }, 200);
+    setTimeout(() => { if (pickerLeafletMap) pickerLeafletMap.invalidateSize(); }, 150); setTimeout(() => { if (pickerLeafletMap) pickerLeafletMap.invalidateSize(); }, 500);
   }, 150);
 }
 async function searchPlaceOnPickerMap() {
@@ -1987,30 +1995,19 @@ async function saveNewLure() {
   if (!maker || !name) return alert('メーカー名とルアー名称は必須です');
   const makers = await dbGetMeta('makers') || new Array();
   if (!makers.includes(maker)) { makers.push(maker); await dbPut('meta', { key: 'makers', value: makers }); }
-  let thumbPhoto = null;
-  if (currentPhotoData.aiLure) {
-    thumbPhoto = await new Promise((resolve) => {
-      const img = new Image();
-      img.onload = () => {
-        const c = document.createElement('canvas');
-        let w = img.width, h = img.height, max = 320;
-        if (w > max || h > max) { if (w > h) { h = Math.round(h * max / w); w = max; } else { w = Math.round(w * max / h); h = max; } }
-        c.width = w; c.height = h; c.getContext('2d').drawImage(img, 0, 0, w, h);
-        resolve(c.toDataURL('image/jpeg', 0.78));
-      };
-      img.onerror = () => resolve(currentPhotoData.aiLure);
-      img.src = currentPhotoData.aiLure;
-    });
-  }
+  const photosCopy = Array.isArray(currentLurePhotos) ? [...currentLurePhotos] : [];
   const newItem = {
-    id: 'lure_' + Date.now(), maker, name,
+    id: 'lure_' + Date.now(),
+    maker,
+    name,
     cat: document.getElementById('new-lure-cat').value,
     type: document.getElementById('new-lure-type').value,
     weight: document.getElementById('new-lure-weight').value,
-    photo: currentLurePhotos.at(0) || null,
-    photos: [...currentLurePhotos]
+    photo: photosCopy.at(0) || null,
+    photos: photosCopy
   };
-  const editId = document.getElementById('edit-lure-id').value;
+  const editEl = document.getElementById('edit-lure-id');
+  const editId = editEl ? editEl.value : '';
   const lures = await dbGetMeta('lures') || new Array();
   if (editId) {
     const idx = lures.findIndex(x => x.id === editId);
@@ -2021,7 +2018,7 @@ async function saveNewLure() {
   }
   await dbPut('meta', { key: 'lures', value: lures });
   closeLureAddModal();
-  renderTackleList();
+  await renderTackle();
 }
 
 async function deleteLure(id) {
