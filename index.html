@@ -355,8 +355,9 @@
       </div>
       <div style="padding:14px; overflow-y:auto;">
         <label class="label">ルアー写真（任意・一覧に表示）</label>
-        <div class="photo-box" style="min-height:90px;" onclick="document.getElementById('ai-lure-input').click()">
-          <div id="ai-lure-preview" class="photo-box" style="height:76px;cursor:pointer;" onclick="document.getElementById('ai-lure-file-input').click()">📷 ＋ ルアー写真を撮影 / 選択して追加（何枚でも追加可）</div><input type="file" id="ai-lure-file-input" accept="image/*" style="display:none" onchange="handleImageUpload(this, 'aiLure')"><div id="lure-photos-list" style="display:flex;gap:8px;overflow-x:auto;padding-top:8px;"></div>
+        <div id="ai-lure-preview" class="photo-box" style="height:80px;cursor:pointer;" onclick="document.getElementById('ai-lure-file-input').click()">📷 ＋ ルアー写真を撮影 / 選択して追加（何枚でも可）</div>
+      <input type="file" id="ai-lure-file-input" accept="image/*" style="display:none" onchange="handleImageUpload(this, 'aiLure')">
+      <div id="lure-photos-list" style="display:flex;gap:8px;overflow-x:auto;padding-top:8px;"></div>
       <label class="label">メーカー名（選択または新規入力）</label>
         <input type="text" id="new-lure-maker" list="maker-datalist" placeholder="例: ボトムアップ">
         <datalist id="maker-datalist"></datalist>
@@ -479,10 +480,10 @@
       </div>
       <div style="padding:14px; overflow-y:auto;">
         <label class="label">ルアー写真（任意・一覧に表示）</label>
-        <div class="photo-box" style="min-height:90px;" onclick="document.getElementById('ai-lure-input').click()">
+        <div class="photo-box" style="min-height:90px;" >
           <div id="ai-lure-preview">📷 ルアーを撮影 / 選択（一覧に写真表示）</div>
         </div>
-        <input type="file" id="ai-lure-input" accept="image/*" style="display:none" onchange="handleAiLurePhoto(this)">
+        
         
         <span id="ai-lure-status" style="font-size:12px; color:var(--muted); display:block; margin-top:4px;"></span>
 
@@ -595,10 +596,10 @@
       </div>
       <div style="padding:14px; overflow-y:auto;">
         <label class="label">ルアー写真（任意・一覧に表示）</label>
-        <div class="photo-box" style="min-height:90px;" onclick="document.getElementById('ai-lure-input').click()">
+        <div class="photo-box" style="min-height:90px;" >
           <div id="ai-lure-preview">📷 ルアーを撮影 / 選択（一覧に写真表示）</div>
         </div>
-        <input type="file" id="ai-lure-input" accept="image/*" style="display:none" onchange="handleAiLurePhoto(this)">
+        
         
         <span id="ai-lure-status" style="font-size:12px; color:var(--muted); display:block; margin-top:4px;"></span>
 
@@ -711,10 +712,10 @@
       </div>
       <div style="padding:14px; overflow-y:auto;">
         <label class="label">ルアー写真（任意・一覧に表示）</label>
-        <div class="photo-box" style="min-height:90px;" onclick="document.getElementById('ai-lure-input').click()">
+        <div class="photo-box" style="min-height:90px;" >
           <div id="ai-lure-preview">📷 ルアーを撮影 / 選択（一覧に写真表示）</div>
         </div>
-        <input type="file" id="ai-lure-input" accept="image/*" style="display:none" onchange="handleAiLurePhoto(this)">
+        
         
         <span id="ai-lure-status" style="font-size:12px; color:var(--muted); display:block; margin-top:4px;"></span>
 
@@ -827,10 +828,10 @@
       </div>
       <div style="padding:14px; overflow-y:auto;">
         <label class="label">ルアー写真（任意・一覧に表示）</label>
-        <div class="photo-box" style="min-height:90px;" onclick="document.getElementById('ai-lure-input').click()">
+        <div class="photo-box" style="min-height:90px;" >
           <div id="ai-lure-preview">📷 ルアーを撮影 / 選択（一覧に写真表示）</div>
         </div>
-        <input type="file" id="ai-lure-input" accept="image/*" style="display:none" onchange="handleAiLurePhoto(this)">
+        
         
         <span id="ai-lure-status" style="font-size:12px; color:var(--muted); display:block; margin-top:4px;"></span>
 
@@ -943,10 +944,10 @@
       </div>
       <div style="padding:14px; overflow-y:auto;">
         <label class="label">ルアー写真（任意・一覧に表示）</label>
-        <div class="photo-box" style="min-height:90px;" onclick="document.getElementById('ai-lure-input').click()">
+        <div class="photo-box" style="min-height:90px;" >
           <div id="ai-lure-preview">📷 ルアーを撮影 / 選択（一覧に写真表示）</div>
         </div>
-        <input type="file" id="ai-lure-input" accept="image/*" style="display:none" onchange="handleAiLurePhoto(this)">
+        
         
         <span id="ai-lure-status" style="font-size:12px; color:var(--muted); display:block; margin-top:4px;"></span>
 
@@ -1059,10 +1060,10 @@
       </div>
       <div style="padding:14px; overflow-y:auto;">
         <label class="label">ルアー写真（任意・一覧に表示）</label>
-        <div class="photo-box" style="min-height:90px;" onclick="document.getElementById('ai-lure-input').click()">
+        <div class="photo-box" style="min-height:90px;" >
           <div id="ai-lure-preview">📷 ルアーを撮影 / 選択（一覧に写真表示）</div>
         </div>
-        <input type="file" id="ai-lure-input" accept="image/*" style="display:none" onchange="handleAiLurePhoto(this)">
+        
         
         <span id="ai-lure-status" style="font-size:12px; color:var(--muted); display:block; margin-top:4px;"></span>
 
@@ -1175,10 +1176,10 @@
       </div>
       <div style="padding:14px; overflow-y:auto;">
         <label class="label">ルアー写真（任意・一覧に表示）</label>
-        <div class="photo-box" style="min-height:90px;" onclick="document.getElementById('ai-lure-input').click()">
+        <div class="photo-box" style="min-height:90px;" >
           <div id="ai-lure-preview">📷 ルアーを撮影 / 選択（一覧に写真表示）</div>
         </div>
-        <input type="file" id="ai-lure-input" accept="image/*" style="display:none" onchange="handleAiLurePhoto(this)">
+        
         
         <span id="ai-lure-status" style="font-size:12px; color:var(--muted); display:block; margin-top:4px;"></span>
 
@@ -1326,7 +1327,7 @@ function showScreen(name, navBtn) {
     document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
     navBtn.classList.add('active');
   }
-  const titles = { home: '今日の釣り', 'start-trip': '釣行の記録', catch: '釣果の記録', map: '実績マップ', calendar: '釣行カレンダー', 'day-detail': '1日の詳細', tackle: 'マイタックル', 'tackle-form': 'タックル登録', settings: '設定・管理 v2.5' };
+  const titles = { home: '今日の釣り', 'start-trip': '釣行の記録', catch: '釣果の記録', map: '実績マップ', calendar: '釣行カレンダー', 'day-detail': '1日の詳細', tackle: 'マイタックル', 'tackle-form': 'タックル登録', settings: '設定・管理 v3.0' };
   document.getElementById('header-title').textContent = titles[name] || '釣りログ';
   if (name === 'home') renderHome();
   if (name === 'calendar') renderCalendar();
