@@ -122,7 +122,7 @@
   details.acc-card[open] summary::after { transform: rotate(180deg); }
   .acc-body { padding: 0 14px 14px; border-top: 1px solid var(--border); }
   /* ダイレクトカメラ起動オーバーレイ */
-      #direct-cam-overlay { display:none; position:fixed; inset:0; background:rgba(15,23,42,0.94); color:#fff; z-index:999; flex-direction:column; align-items:center; justify-content:center; padding:24px; text-align:center; }
+      #direct-cam-overlay { display:none; position:fixed; inset:0; background:rgba(15,23,42,0.94); color:#fff; z-index:9999; flex-direction:column; align-items:center; justify-content:center; padding:24px; text-align:center; }
     #direct-cam-overlay.open { display:flex; }
   </style>
 </head>
@@ -1326,7 +1326,7 @@ function showScreen(name, navBtn) {
     document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
     navBtn.classList.add('active');
   }
-  const titles = { home: '今日の釣り', 'start-trip': '釣行の記録', catch: '釣果の記録', map: '実績マップ', calendar: '釣行カレンダー', 'day-detail': '1日の詳細', tackle: 'マイタックル', 'tackle-form': 'タックル登録', settings: '設定・管理' };
+  const titles = { home: '今日の釣り', 'start-trip': '釣行の記録', catch: '釣果の記録', map: '実績マップ', calendar: '釣行カレンダー', 'day-detail': '1日の詳細', tackle: 'マイタックル', 'tackle-form': 'タックル登録', settings: '設定・管理 v2.2' };
   document.getElementById('header-title').textContent = titles[name] || '釣りログ';
   if (name === 'home') renderHome();
   if (name === 'calendar') renderCalendar();
@@ -2168,7 +2168,7 @@ async function renderGlobalMap() {
   pts.forEach(p => {
     const color = p.type === 'catch' ? '#16a34a' : '#2563eb';
     const marker = L.circleMarker(new Array(p.lat, p.lng), { radius: 9, fillColor: color, color: '#fff', weight: 2, opacity: 1, fillOpacity: 0.9 }).addTo(globalMapObj);
-    marker.bindPopup(`<strong>${p.title}</strong><br><span style="font-size:12px;">${p.desc}</span>`);
+    marker.bindPopup(`<strong>${p.title}</strong><br><span style="font-size:12px;">${p.desc}</span><div style="margin-top:8px;"><button type="button" class="btn btn-primary btn-sm" style="width:100%;font-size:12px;" onclick="openDayFromMap('${t.startedAt.slice(0,10)}')">📝 この日の詳細・編集 ▶</button></div>`);
     bounds.push(new Array(p.lat, p.lng));
   });
   if (bounds.length > 1) globalMapObj.fitBounds(bounds, { padding: [30, 30] });
