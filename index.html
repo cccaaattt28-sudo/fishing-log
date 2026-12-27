@@ -1703,7 +1703,9 @@ function openPinPickerMap(target) {
     pickerLeafletMap.on('mousedown touchstart', (e) => { startPt = e.containerPoint; clearTimeout(longPressTimer); longPressTimer = setTimeout(() => { movePin(e.latlng); if (navigator.vibrate) navigator.vibrate(30); }, 450); });
     pickerLeafletMap.on('mousemove touchmove', (e) => { if (startPt && e.containerPoint && startPt.distanceTo(e.containerPoint) > 10) clearTimeout(longPressTimer); });
     pickerLeafletMap.on('mouseup touchend dragstart zoomstart', () => clearTimeout(longPressTimer));
-    setTimeout(() => { if (pickerLeafletMap) pickerLeafletMap.invalidateSize(); }, 150); setTimeout(() => { if (pickerLeafletMap) pickerLeafletMap.invalidateSize(); }, 500);
+    setTimeout(() => { if (pickerLeafletMap) { pickerLeafletMap.invalidateSize(true); pickerLeafletMap.setView(new Array(lat, lng), 14); } }, 150);
+    setTimeout(() => { if (pickerLeafletMap) { pickerLeafletMap.invalidateSize(true); pickerLeafletMap.setView(new Array(lat, lng), 14); } }, 450);
+    setTimeout(() => { if (pickerLeafletMap) { pickerLeafletMap.invalidateSize(true); } }, 900);
   }, 150);
 }
 async function searchPlaceOnPickerMap() {
