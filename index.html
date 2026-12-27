@@ -124,6 +124,14 @@
   /* ダイレクトカメラ起動オーバーレイ */
       #direct-cam-overlay { display:none; position:fixed; inset:0; background:rgba(15,23,42,0.94); color:#fff; z-index:9999; flex-direction:column; align-items:center; justify-content:center; padding:24px; text-align:center; }
     #direct-cam-overlay.open { display:flex; }
+    input[type="datetime-local"] {
+      width: 100% !important;
+      max-width: 100% !important;
+      min-width: 0 !important;
+      box-sizing: border-box !important;
+      display: block !important;
+      -webkit-appearance: none;
+    }
   </style>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
