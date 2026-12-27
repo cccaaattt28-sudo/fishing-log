@@ -435,6 +435,17 @@
     </div>
   </div>
 
+    </div>
+  </div>
+
+  <nav class="bottom-nav">
+    <button type="button" class="nav-item active" data-screen="home" onclick="showScreen('home')"><span>🎣</span>ホーム</button>
+    <button type="button" class="nav-item" data-screen="calendar" onclick="showScreen('calendar')"><span>📅</span>カレンダー</button>
+    <button type="button" class="nav-item" data-screen="map" onclick="showScreen('map')"><span>🗺️</span>マップ</button>
+    <button type="button" class="nav-item" data-screen="tackle" onclick="showScreen('tackle')"><span>🧰</span>タックル</button>
+    <button type="button" class="nav-item" data-screen="settings" onclick="showScreen('settings')"><span>⚙️</span>設定</button>
+  </nav>
+
   <div id="confirm-map-modal" class="modal-bg" onclick="if(event.target===this) closeConfirmMapModal()"><div class="modal-sheet" style="height:auto;max-height:90vh;"><div class="modal-head"><strong id="confirm-map-title">場所を選択・変更</strong><button type="button" class="btn btn-secondary btn-sm" onclick="closeConfirmMapModal()">閉じる</button></div><div style="padding:10px 14px 20px;"><div style="display:flex;gap:6px;margin-bottom:8px;"><input type="text" id="map-place-search-input" placeholder="釣り場・地名を検索（例: 大沼公園）" style="flex:1;padding:10px;border:1px solid var(--border);border-radius:10px;font-size:14px;" onkeydown="if(event.key==='Enter'){event.preventDefault();searchPlaceOnPickerMap();}"><button type="button" class="btn btn-primary btn-sm" onclick="searchPlaceOnPickerMap()">検索</button></div><div id="confirm-map-desc" style="font-size:12px;color:var(--muted);margin-bottom:6px;">地図を<strong>長押し</strong>するとピンが移動します（ドラッグも可）</div><div id="confirm-map-box" style="width:100%;height:280px;border-radius:12px;overflow:hidden;border:1px solid var(--border);background:#e2e8f0;"></div><div style="display:flex;gap:8px;margin-top:12px;"><button type="button" class="btn btn-primary" style="flex:2;" onclick="approveConfirmedMap()">✅ OK（この場所で登録）</button><button type="button" class="btn btn-secondary" style="flex:1;" onclick="closeConfirmMapModal()">キャンセル</button></div></div></div></div>
 
   <div id="photo-zoom-modal" onclick="closePhotoZoom()">
