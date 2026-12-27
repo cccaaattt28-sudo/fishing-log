@@ -447,7 +447,7 @@
     <button type="button" class="nav-item" data-screen="settings" onclick="showScreen('settings')"><span>⚙️</span>設定</button>
   </nav>
 
-  <div id="confirm-map-modal" class="modal-bg" onclick="if(event.target===this) closeConfirmMapModal()"><div class="modal-sheet" style="height:auto;max-height:90vh;"><div class="modal-head"><strong id="confirm-map-title">場所を選択・変更</strong><button type="button" class="btn btn-secondary btn-sm" onclick="closeConfirmMapModal()">閉じる</button></div><div style="padding:10px 14px 20px;"><div style="display:flex;gap:6px;margin-bottom:8px;"><input type="text" id="map-place-search-input" placeholder="釣り場・地名を検索（例: 大沼公園）" style="flex:1;padding:10px;border:1px solid var(--border);border-radius:10px;font-size:14px;" onkeydown="if(event.key==='Enter'){event.preventDefault();searchPlaceOnPickerMap();}"><button type="button" class="btn btn-primary btn-sm" onclick="searchPlaceOnPickerMap()">検索</button></div><div id="confirm-map-desc" style="font-size:12px;color:var(--muted);margin-bottom:6px;">地図を<strong>長押し</strong>するとピンが移動します（ドラッグも可）</div><div id="confirm-map-box" style="width:100%;height:280px;border-radius:12px;overflow:hidden;border:1px solid var(--border);background:#e2e8f0;"></div><div style="display:flex;gap:8px;margin-top:12px;"><button type="button" class="btn btn-primary" style="flex:2;" onclick="approveConfirmedMap()">✅ OK（この場所で登録）</button><button type="button" class="btn btn-secondary" style="flex:1;" onclick="closeConfirmMapModal()">キャンセル</button></div></div></div></div>
+  <div id="confirm-map-modal" class="modal-bg" onclick="if(event.target===this) closeConfirmMapModal()"><div class="modal-sheet" style="height:auto;max-height:90vh;"><div class="modal-head"><strong id="confirm-map-title">場所を選択・変更</strong><button type="button" class="btn btn-secondary btn-sm" onclick="closeConfirmMapModal()">閉じる</button></div><div style="padding:10px 14px 20px;"><div style="display:flex;gap:6px;margin-bottom:8px;"><input type="text" id="map-place-search-input" placeholder="釣り場・地名を検索（例: 大沼公園）" style="flex:1;padding:10px;border:1px solid var(--border);border-radius:10px;font-size:14px;" onkeydown="if(event.key==='Enter'){event.preventDefault();searchPlaceOnPickerMap();}"><button type="button" class="btn btn-primary btn-sm" onclick="searchPlaceOnPickerMap()">検索</button></div><div id="confirm-map-desc" style="font-size:12px;color:var(--muted);margin-bottom:6px;">地図を<strong>長押し</strong>するとピンが移動します（ドラッグも可）</div><div id="confirm-map-box" style="width:100%;height:280px;border:1px solid var(--border);background:#e2e8f0;"></div><div style="display:flex;gap:8px;margin-top:12px;"><button type="button" class="btn btn-primary" style="flex:2;" onclick="approveConfirmedMap()">✅ OK（この場所で登録）</button><button type="button" class="btn btn-secondary" style="flex:1;" onclick="closeConfirmMapModal()">キャンセル</button></div></div></div></div>
 
   <div id="photo-zoom-modal" onclick="closePhotoZoom()">
     <img id="photo-zoom-img" src="">
@@ -1327,7 +1327,7 @@ function showScreen(name, navBtn) {
     document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
     navBtn.classList.add('active');
   }
-  const titles = { home: '今日の釣り', 'start-trip': '釣行の記録', catch: '釣果の記録', map: '実績マップ', calendar: '釣行カレンダー', 'day-detail': '1日の詳細', tackle: 'マイタックル', 'tackle-form': 'タックル登録', settings: '設定・管理 v3.2' };
+  const titles = { home: '今日の釣り', 'start-trip': '釣行の記録', catch: '釣果の記録', map: '実績マップ', calendar: '釣行カレンダー', 'day-detail': '1日の詳細', tackle: 'マイタックル', 'tackle-form': 'タックル登録', settings: '設定・管理 v3.3' };
   document.getElementById('header-title').textContent = titles[name] || '釣りログ';
   if (name === 'home') renderHome();
   if (name === 'calendar') renderCalendar();
@@ -1974,12 +1974,39 @@ function removeLurePhotoAt(idx) {
   renderLurePhotosPreview();
 }
 
-async function openLureAddModal() {
+
+function closeLureAddModal() { document.getElementById('lure-add-modal').classList.remove('open'); }
+
+async function openLureAddModal(editId) {
   currentPhotoData.aiLure = null;
-  document.getElementById('ai-lure-preview').innerHTML = '📷 ルアー写真を追加（何枚でも可・一覧に表示）'; renderLurePhotosPreview();
-  
+  currentLurePhotos = new Array();
   const makers = await dbGetMeta('makers') || new Array();
-  document.getElementById('maker-datalist').innerHTML = makers.map(m => `<option value="${m}">`).join('');
+  const dl = document.getElementById('maker-datalist');
+  if (dl) dl.innerHTML = makers.map(m => `<option value="${m}">`).join('');
+  if (editId) {
+    const lures = await dbGetMeta('lures') || new Array();
+    const it = lures.find(x => x.id === editId);
+    if (it) {
+      document.getElementById('edit-lure-id').value = it.id;
+      document.getElementById('lure-modal-title').textContent = 'ルアーを編集';
+      document.getElementById('lure-save-btn').textContent = '変更を保存する';
+      currentLurePhotos = Array.isArray(it.photos) ? [...it.photos] : (it.photo ? [it.photo] : []);
+      document.getElementById('ai-lure-preview').innerHTML = '📷 ＋ ルアー写真を撮影 / 選択して追加（何枚でも可）';
+      renderLurePhotosPreview();
+      document.getElementById('new-lure-maker').value = it.maker || '';
+      document.getElementById('new-lure-name').value = it.name || '';
+      document.getElementById('new-lure-cat').value = it.cat || '';
+      document.getElementById('new-lure-type').value = it.type || '';
+      document.getElementById('new-lure-weight').value = it.weight || '';
+      document.getElementById('lure-add-modal').classList.add('open');
+      return;
+    }
+  }
+  document.getElementById('edit-lure-id').value = '';
+  document.getElementById('lure-modal-title').textContent = '新しいルアーを登録';
+  document.getElementById('lure-save-btn').textContent = 'このルアーを登録する';
+  document.getElementById('ai-lure-preview').innerHTML = '📷 ＋ ルアー写真を撮影 / 選択して追加（何枚でも可）';
+  renderLurePhotosPreview();
   document.getElementById('new-lure-maker').value = '';
   document.getElementById('new-lure-name').value = '';
   document.getElementById('new-lure-cat').value = '';
@@ -1987,7 +2014,6 @@ async function openLureAddModal() {
   document.getElementById('new-lure-weight').value = '';
   document.getElementById('lure-add-modal').classList.add('open');
 }
-function closeLureAddModal() { document.getElementById('lure-add-modal').classList.remove('open'); }
 
 async function saveNewLure() {
   const maker = document.getElementById('new-lure-maker').value.trim();
@@ -2126,41 +2152,44 @@ async function saveCatch() {
 }
 
 async function renderGlobalMap() {
-  if (typeof L === 'undefined') {
-    if (!document.getElementById('leaflet-css')) {
-      const l = document.createElement('link'); l.id = 'leaflet-css'; l.rel = 'stylesheet';
-      l.href = 'https://' + new Array('unpkg', 'com').join('.') + '/leaflet@1.9.4/dist/leaflet.css';
-      document.head.appendChild(l);
-    }
-    const s = document.createElement('script');
-    s.src = 'https://' + new Array('unpkg', 'com').join('.') + '/leaflet@1.9.4/dist/leaflet.js';
-    s.onload = () => renderGlobalMap();
-    document.head.appendChild(s);
-    return;
-  }
-  const trips = await dbGetAll('trips'), catches = await dbGetAll('catches'), pts = new Array();
-  trips.forEach(t => {
-    const c = (t.coords || '').split(',').map(x => parseFloat(x.trim()));
-    if (c.length === 2 && !isNaN(c.at(0)) && !isNaN(c.at(1))) pts.push({ lat: c.at(0), lng: c.at(1), type: 'trip', title: `【釣行開始】${t.placeName || '場所未設定'}`, desc: `${t.startedAt.replace('T',' ')}<br>${t.weather || ''} ${t.tempC ? t.tempC + '℃' : ''}` });
-  });
-  catches.forEach(ca => {
-    const c = (ca.coords || '').split(',').map(x => parseFloat(x.trim()));
-    if (c.length === 2 && !isNaN(c.at(0)) && !isNaN(c.at(1))) pts.push({ lat: c.at(0), lng: c.at(1), type: 'catch', title: `🐟 ${ca.species || '釣果'} ${ca.lengthCm ? ca.lengthCm + 'cm' : ''}`, desc: `${ca.caughtAt.replace('T',' ')}<br>${ca.lureSnapshot || ca.rigName || ''}` });
-  });
-  if (globalMapObj) { globalMapObj.remove(); globalMapObj = null; }
-  const center = pts.length > 0 ? new Array(pts.at(-1).lat, pts.at(-1).lng) : new Array(35.6812, 139.7671);
-  globalMapObj = L.map('global-map').setView(center, pts.length > 0 ? 14 : 6);
-  const tileHost = new Array('{s}', 'tile', 'openstreetmap', 'org').join('.');
-  L.tileLayer(`https://${tileHost}/{z}/{x}/{y}.png`, { attribution: '© OpenStreetMap' }).addTo(globalMapObj);
-  const bounds = new Array();
-  pts.forEach(p => {
-    const color = p.type === 'catch' ? '#16a34a' : '#2563eb';
-    const marker = L.circleMarker(new Array(p.lat, p.lng), { radius: 9, fillColor: color, color: '#fff', weight: 2, opacity: 1, fillOpacity: 0.9 }).addTo(globalMapObj);
-    marker.bindPopup(`<strong>${p.title}</strong><br><span style="font-size:12px;">${p.desc}</span><div style="margin-top:8px;"><button type="button" class="btn btn-primary btn-sm" style="width:100%;font-size:12px;" onclick="openDayFromMap('${t.startedAt.slice(0,10)}')">📝 この日の詳細・編集 ▶</button></div>`);
-    bounds.push(new Array(p.lat, p.lng));
-  });
-  if (bounds.length > 1) globalMapObj.fitBounds(bounds, { padding: [30, 30] });
+  const box = document.getElementById('global-map-box') || document.getElementById('map-container');
+  if (!box) return;
+  if (leafletMap) { leafletMap.remove(); leafletMap = null; }
+  box.innerHTML = '<div id="leaflet-global-canvas" style="width:100%;height:380px;"></div>';
+  setTimeout(async () => {
+    leafletMap = L.map('leaflet-global-canvas').setView(new Array(36.170705, 139.264728), 10);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; OpenStreetMap' }).addTo(leafletMap);
+    const bluePin = makeCustomPin('#0284c7');
+    const greenPin = makeCustomPin('#16a34a');
+    const bounds = new Array();
+    const trips = await dbGetAll('trips');
+    const catches = await dbGetAll('catches');
+    trips.forEach(t => {
+      if (!t.coords || !t.coords.includes(',')) return;
+      const parts = t.coords.split(',').map(x => parseFloat(x.trim()));
+      if (parts.length !== 2 || isNaN(parts.at(0)) || isNaN(parts.at(1))) return;
+      const lat = parts.at(0), lng = parts.at(1);
+      bounds.push(new Array(lat, lng));
+      const dStr = (t.startedAt || '').slice(0, 10);
+      const html = '<strong>【釣行開始】' + (t.placeName || '名称未設定') + '</strong><br>' + (t.startedAt || '').replace('T', ' ') + '<br>' + (t.weather || '') + ' ' + (t.temp ? t.temp + '℃' : '') + '<div style="margin-top:8px;"><button type="button" class="btn btn-primary btn-sm" style="width:100%;font-size:12px;" onclick="openDayFromMap(\'' + dStr + '\')">📝 この日の詳細・編集 ▶</button></div>';
+      L.marker(new Array(lat, lng), { icon: bluePin }).addTo(leafletMap).bindPopup(html);
+    });
+    catches.forEach(c => {
+      if (!c.coords || !c.coords.includes(',')) return;
+      const parts = c.coords.split(',').map(x => parseFloat(x.trim()));
+      if (parts.length !== 2 || isNaN(parts.at(0)) || isNaN(parts.at(1))) return;
+      const lat = parts.at(0), lng = parts.at(1);
+      bounds.push(new Array(lat, lng));
+      const dStr = (c.caughtAt || '').slice(0, 10);
+      const sz = new Array(c.size ? c.size + 'cm' : '', c.weight ? c.weight + 'g' : '').filter(Boolean).join(' / ');
+      const html = '<strong>【釣果】' + (c.species || '') + ' ' + sz + '</strong><br>' + (c.lureName || '') + '<br>' + (c.caughtAt || '').replace('T', ' ') + '<div style="margin-top:8px;"><button type="button" class="btn btn-primary btn-sm" style="width:100%;font-size:12px;" onclick="openDayFromMap(\'' + dStr + '\', \'' + (c.tripId || '') + '\')">📝 この日の詳細・編集 ▶</button></div>';
+      L.marker(new Array(lat, lng), { icon: greenPin }).addTo(leafletMap).bindPopup(html);
+    });
+    if (bounds.length > 0) leafletMap.fitBounds(bounds, { padding: new Array(40, 40), maxZoom: 13 });
+    leafletMap.invalidateSize();
+  }, 150);
 }
+
 function getJpHoliday(y, m, d) {
   const fixed = { '1-1': '元日', '2-11': '建国記念', '2-23': '天皇誕生', '4-29': '昭和の日', '5-3': '憲法記念', '5-4': 'みどり', '5-5': 'こどもの日', '8-11': '山の日', '11-3': '文化の日', '11-23': '勤労感謝' };
   const key = `${m}-${d}`;
