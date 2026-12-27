@@ -1596,6 +1596,86 @@ async function renderHome() {
 }
 
 async 
+
+async function renderCalendar() {
+  const titleEl = document.getElementById('cal-month-title');
+  const gridEl = document.getElementById('cal-grid');
+  if (!titleEl || !gridEl) return;
+  const y = calYear, m = calMonth;
+  titleEl.textContent = y + '年 ' + (m + 1) + '月';
+  const startMon = !!(await dbGetMeta('calStartMon'));
+  const btnEl = document.getElementById('cal-start-btn');
+  if (btnEl) btnEl.textContent = startMon ? '月曜始まり' : '日曜始まり';
+  const headers = startMon ? ['月','火','水','木','金','土','日'] : ['日','月','火','水','木','金','土'];
+  let html = headers.map((h, i) => {
+    const isSun = (!startMon && i === 0) || (startMon && i === 6);
+    const isSat = (!startMon && i === 6) || (startMon && i === 5);
+    const c = isSun ? '#ef4444' : (isSat ? '#2563eb' : 'var(--muted)');
+    return `<div style="text-align:center;font-size:12px;font-weight:700;color:${c};padding-bottom:6px;">${h}</div>`;
+  }).join('');
+
+  const trips = await dbGetAll('trips');
+  const catches = await dbGetAll('catches');
+  const tripDays = new Set(trips.map(t => (t.startedAt || '').slice(0, 10)));
+  const catchDays = new Set(catches.map(c => (c.caughtAt || '').slice(0, 10)));
+
+  const firstDay = new Date(y, m, 1).getDay();
+  const offset = startMon ? (firstDay === 0 ? 6 : firstDay - 1) : firstDay;
+  const daysInMonth = new Date(y, m + 1, 0).getDate();
+  const todayStr = new Date().toISOString().slice(0, 10);
+
+  for (let i = 0; i < offset; i++) html += '<div></div>';
+  for (let d = 1; d <= daysInMonth; d++) {
+    const ds = y + '-' + String(m + 1).padStart(2, '0') + '-' + String(d).padStart(2, '0');
+    const hasCatch = catchDays.has(ds);
+    const hasTrip = tripDays.has(ds);
+    const bg = hasCatch ? '#dcfce7' : (hasTrip ? '#dbeafe' : '#f8fafc');
+    const bd = ds === todayStr ? '2px solid #0f766e' : (ds === selectedCalDate ? '2px solid #0284c7' : '1px solid var(--border)');
+    html += `<button type="button" onclick="selectedCalDate='${ds}';renderDayDetail('${ds}')" style="height:44px;border-radius:8px;background:${bg};border:${bd};font-weight:700;font-size:14px;cursor:pointer;">${d}</button>`;
+  }
+  gridEl.innerHTML = html;
+  if (selectedCalDate && typeof renderDayDetail === 'function') await renderDayDetail(selectedCalDate);
+}
+
+async function renderGlobalMap() {
+  const box = document.getElementById('global-map-box') || document.getElementById('map-container');
+  if (!box) return;
+  if (leafletMap) { leafletMap.remove(); leafletMap = null; }
+  box.innerHTML = '<div id="leaflet-global-canvas" style="width:100%;height:380px;"></div>';
+  setTimeout(async () => {
+    leafletMap = L.map('leaflet-global-canvas').setView(new Array(36.170705, 139.264728), 10);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; OpenStreetMap' }).addTo(leafletMap);
+    const bluePin = makeCustomPin('#0284c7');
+    const greenPin = makeCustomPin('#16a34a');
+    const bounds = new Array();
+    const trips = await dbGetAll('trips');
+    const catches = await dbGetAll('catches');
+    trips.forEach(t => {
+      if (!t.coords || !t.coords.includes(',')) return;
+      const parts = t.coords.split(',').map(x => parseFloat(x.trim()));
+      if (parts.length !== 2 || isNaN(parts.at(0)) || isNaN(parts.at(1))) return;
+      const lat = parts.at(0), lng = parts.at(1);
+      bounds.push(new Array(lat, lng));
+      const dStr = (t.startedAt || '').slice(0, 10);
+      const html = '<strong>【釣行開始】' + (t.placeName || '名称未設定') + '</strong><br>' + (t.startedAt || '').replace('T', ' ') + '<br>' + (t.weather || '') + ' ' + (t.temp ? t.temp + '℃' : '') + '<div style="margin-top:8px;"><button type="button" class="btn btn-primary btn-sm" style="width:100%;font-size:12px;" onclick="openDayFromMap(\'' + dStr + '\')">📝 この日の詳細・編集 ▶</button></div>';
+      L.marker(new Array(lat, lng), { icon: bluePin }).addTo(leafletMap).bindPopup(html);
+    });
+    catches.forEach(c => {
+      if (!c.coords || !c.coords.includes(',')) return;
+      const parts = c.coords.split(',').map(x => parseFloat(x.trim()));
+      if (parts.length !== 2 || isNaN(parts.at(0)) || isNaN(parts.at(1))) return;
+      const lat = parts.at(0), lng = parts.at(1);
+      bounds.push(new Array(lat, lng));
+      const dStr = (c.caughtAt || '').slice(0, 10);
+      const sz = new Array(c.size ? c.size + 'cm' : '', c.weight ? c.weight + 'g' : '').filter(Boolean).join(' / ');
+      const html = '<strong>【釣果】' + (c.species || '') + ' ' + sz + '</strong><br>' + (c.lureName || '') + '<br>' + (c.caughtAt || '').replace('T', ' ') + '<div style="margin-top:8px;"><button type="button" class="btn btn-primary btn-sm" style="width:100%;font-size:12px;" onclick="openDayFromMap(\'' + dStr + '\', \'' + (c.tripId || '') + '\')">📝 この日の詳細・編集 ▶</button></div>';
+      L.marker(new Array(lat, lng), { icon: greenPin }).addTo(leafletMap).bindPopup(html);
+    });
+    if (bounds.length > 0) leafletMap.fitBounds(bounds, { padding: new Array(40, 40), maxZoom: 13 });
+    leafletMap.invalidateSize();
+  }, 150);
+}
+
 async function renderPastPlacesChips() {
   const box = document.getElementById('past-places-chips');
   if (!box) return;
