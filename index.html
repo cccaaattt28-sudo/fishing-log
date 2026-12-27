@@ -1623,6 +1623,31 @@ async function selectPastPlaceChip(name, coords) {
   }
 }
 
+
+(async () => {
+  await initDB();
+  await ensureMasters();
+  const validTripIds = new Set((await dbGetAll('trips')).map(t => t.id));
+  for (const c of await dbGetAll('catches')) { if (!validTripIds.has(c.tripId)) await dbDelete('catches', c.id); }
+  const trips = await dbGetAll('trips');
+  const active = trips.find(t => !t.endedAt);
+  const dc = !!(await dbGetMeta('directCamMode'));
+  await renderHome();
+  if (dc && !active) {
+    const dcRecent = (Date.now() - Number(localStorage.getItem('dc_ts') || 0)) < 25000;
+    if (!dcRecent) {
+      const ov = document.getElementById('direct-cam-overlay');
+      if (ov) {
+        ov.style.display = 'flex';
+        ov.classList.add('open');
+      }
+    } else {
+      localStorage.removeItem('dc_ts');
+      await openStartTrip();
+    }
+  }
+})();
+
 </script>
 </body>
 </html>
