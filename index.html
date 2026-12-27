@@ -1545,6 +1545,18 @@ async function handleImageUpload(input, type) {
   rd.readAsDataURL(file);
 }
 
+async function openDayFromMap(dateStr, tripId) {
+  let targetDate = dateStr;
+  if (!targetDate && tripId) {
+    const t = (await dbGetAll("trips")).find(x => x.id === tripId);
+    if (t) targetDate = t.startedAt.slice(0, 10);
+  }
+  if (!targetDate) return;
+  selectedCalDate = targetDate;
+  await showScreen("calendar");
+  if (typeof renderDayDetail === "function") await renderDayDetail(targetDate);
+}
+
 function closeDirectCam() {
   localStorage.setItem("dc_ts", String(Date.now()));
   const ov = document.getElementById("direct-cam-overlay");
