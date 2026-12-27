@@ -2391,12 +2391,15 @@ function importBackup(inp) {
   const trips = await dbGetAll('trips');
   const active = trips.find(t => !t.endedAt);
   const dc = !!(await dbGetMeta('directCamMode'));
-  renderHome();
+  await renderHome();
   if (dc && !active) {
     const dcRecent = (Date.now() - Number(localStorage.getItem('dc_ts') || 0)) < 25000;
     if (!dcRecent) {
       const ov = document.getElementById('direct-cam-overlay');
-      if (ov) ov.classList.add('open');
+      if (ov) {
+        ov.style.display = 'flex';
+        ov.classList.add('open');
+      }
     } else {
       localStorage.removeItem('dc_ts');
       await openStartTrip();
