@@ -1398,6 +1398,48 @@ async function handleDirectCamCapture(input) {
   await handleImageUpload(input, 'trip');
 }
 
+
+async function openStartTrip(editId) {
+  await showScreen('start-trip');
+  if (typeof renderPastPlacesChips === 'function') await renderPastPlacesChips();
+  const st = document.getElementById('geo-status');
+  if (editId) {
+    const t = (await dbGetAll('trips')).find(x => x.id === editId);
+    if (t) {
+      document.getElementById('edit-trip-id').value = t.id;
+      document.getElementById('trip-date').value = t.startedAt || '';
+      document.getElementById('trip-place').value = t.placeName || '';
+      document.getElementById('trip-coords').value = t.coords || '';
+      document.getElementById('trip-weather').value = t.weather || '晴れ';
+      document.getElementById('trip-temp').value = t.temp || '';
+      document.getElementById('trip-wind').value = t.wind || '';
+      document.getElementById('trip-pressure').value = t.pressure || '';
+      document.getElementById('trip-memo').value = t.memo || '';
+      if (st) st.textContent = '編集中';
+      return;
+    }
+  }
+  const editEl = document.getElementById('edit-trip-id');
+  if (editEl) editEl.value = '';
+  const now = new Date();
+  now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+  const dtEl = document.getElementById('trip-date');
+  if (dtEl) dtEl.value = now.toISOString().slice(0, 16);
+  const plEl = document.getElementById('trip-place');
+  if (plEl) plEl.value = '';
+  const mmEl = document.getElementById('trip-memo');
+  if (mmEl) mmEl.value = '';
+  if (navigator.geolocation) {
+    if (st) st.textContent = '現在地を取得中...';
+    navigator.geolocation.getCurrentPosition(async (pos) => {
+      const cEl = document.getElementById('trip-coords');
+      if (cEl) cEl.value = pos.coords.latitude.toFixed(6) + ', ' + pos.coords.longitude.toFixed(6);
+      if (st) st.textContent = '✅ 現在地を取得しました（気象データ取得中...）';
+      if (typeof fetchWeatherForDateAndCoords === 'function') await fetchWeatherForDateAndCoords();
+    }, () => { if (st) st.textContent = '位置情報未取得（場所名または地図から変更可）'; });
+  }
+}
+
 async function renderHome() {
   const trips = (await dbGetAll('trips')).sort((a, b) => b.startedAt.localeCompare(a.startedAt));
   const catches = (await dbGetAll('catches')).sort((a, b) => b.caughtAt.localeCompare(a.caughtAt));
