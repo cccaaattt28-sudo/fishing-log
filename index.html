@@ -1440,6 +1440,265 @@ async function openStartTrip(editId) {
   }
 }
 
+
+async function fetchWeatherForDateAndCoords() {
+  const coords = (document.getElementById('trip-coords').value || '').split(',').map(x => parseFloat(x.trim()));
+  const dt = document.getElementById('trip-date').value;
+  const st = document.getElementById('geo-status');
+  if (coords.length !== 2 || isNaN(coords.at(0)) || !dt) return;
+  try {
+    const datePart = dt.slice(0, 10);
+    const hour = parseInt(dt.slice(11, 13) || '12', 10);
+    const url = `https://open-meteo.com{coords.at(0)}&longitude=${coords.at(1)}&hourly=temperature_2m,weathercode,windspeed_10m,surface_pressure&start_date=${datePart}&end_date=${datePart}&timezone=Asia%2FTokyo`;
+    const res = await fetch(url);
+    const data = await res.json();
+    if (data && data.hourly) {
+      const idx = Math.min(hour, data.hourly.temperature_2m.length - 1);
+      const code = data.hourly.weathercode[idx];
+      let wText = '晴れ';
+      if (code >= 51) wText = '雨';
+      else if (code >= 45) wText = '霧';
+      else if (code >= 2) wText = '曇り';
+      document.getElementById('trip-weather').value = wText;
+      document.getElementById('trip-temp').value = Math.round(data.hourly.temperature_2m[idx]);
+      document.getElementById('trip-wind').value = Math.round(data.hourly.windspeed_10m[idx] / 3.6);
+      document.getElementById('trip-pressure').value = Math.round(data.hourly.surface_pressure[idx]);
+      if (st) st.textContent = '✅ 現在の気象データを反映しました！';
+    }
+  } catch (e) {}
+}
+
+async function saveTrip() {
+  const editId = document.getElementById('edit-trip-id').value;
+  const trips = await dbGetAll('trips');
+  const existing = editId ? trips.find(x => x.id === editId) : null;
+  const trip = {
+    id: editId || ('trip_' + Date.now()),
+    startedAt: document.getElementById('trip-date').value,
+    endedAt: existing ? existing.endedAt : null,
+    placeName: document.getElementById('trip-place').value.trim() || '名称未設定',
+    coords: document.getElementById('trip-coords').value.trim(),
+    weather: document.getElementById('trip-weather').value,
+    temp: document.getElementById('trip-temp').value,
+    wind: document.getElementById('trip-wind').value,
+    pressure: document.getElementById('trip-pressure').value,
+    memo: document.getElementById('trip-memo').value.trim(),
+    photo: (typeof currentPhotoData !== 'undefined' && currentPhotoData.trip) ? currentPhotoData.trip : (existing ? existing.photo : null)
+  };
+  await dbPut('trips', trip);
+  await showScreen('home');
+}
+
+async function handleImageUpload(input, type) {
+  const files = Array.from(input.files || []);
+  if (!files.length) return;
+  if (type === 'aiLure') {
+    for (const fItem of files) {
+      await new Promise((r) => {
+        const rd = new FileReader();
+        rd.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            const c = document.createElement('canvas');
+            let w = img.width, h = img.height, m = 420;
+            if (w > m || h > m) { if (w > h) { h = Math.round(h*m/w); w = m; } else { w = Math.round(w*m/h); h = m; } }
+            c.width = w; c.height = h; c.getContext('2d').drawImage(img, 0, 0, w, h);
+            if (typeof currentLurePhotos === 'undefined') window.currentLurePhotos = [];
+            currentLurePhotos.push(c.toDataURL('image/jpeg', 0.78));
+            if (typeof renderLurePhotosPreview === 'function') renderLurePhotosPreview();
+            r();
+          };
+          img.onerror = () => r();
+          img.src = e.target.result;
+        };
+        rd.onerror = () => r();
+        rd.readAsDataURL(fItem);
+      });
+    }
+    input.value = '';
+    return;
+  }
+  const file = files.at(0);
+  if (type === 'trip' && typeof readExifData === 'function') {
+    const exif = await readExifData(file);
+    const st = document.getElementById('exif-status');
+    const msgs = [];
+    if (exif.date) { document.getElementById('trip-date').value = exif.date; msgs.push('撮影日時(' + exif.date.replace('T', ' ') + ')'); }
+    if (exif.coords) { document.getElementById('trip-coords').value = exif.coords; msgs.push('撮影場所のGPS座標'); }
+    if (st) {
+      if (msgs.length) { st.textContent = '📷 写真から ' + msgs.join(' と ') + ' を自動反映しました！'; await fetchWeatherForDateAndCoords(); }
+      else { st.textContent = '📸 写真をセットしました'; }
+    }
+  }
+  const rd = new FileReader();
+  rd.onload = (e) => {
+    const img = new Image();
+    img.onload = () => {
+      const c = document.createElement('canvas');
+      let w = img.width, h = img.height, m = 1200;
+      if (w > m || h > m) { if (w > h) { h = Math.round(h*m/w); w = m; } else { w = Math.round(w*m/h); h = m; } }
+      c.width = w; c.height = h; c.getContext('2d').drawImage(img, 0, 0, w, h);
+      if (typeof currentPhotoData === 'undefined') window.currentPhotoData = {};
+      currentPhotoData[type] = c.toDataURL('image/jpeg', 0.8);
+      const prev = document.getElementById(type + '-photo-preview');
+      if (prev) prev.innerHTML = `<img src="${currentPhotoData[type]}">`;
+    };
+    img.src = e.target.result;
+  };
+  rd.readAsDataURL(file);
+}
+
+
+let currentLurePhotos = new Array();
+let pendingMapTarget = null, pendingMapCoords = "", pendingMapName = "", pickerLeafletMap = null, pickerMarker = null, longPressTimer = null;
+
+function makeCustomPin(color) {
+  return L.divIcon({
+    className: "",
+    html: "<div style=\"width:26px;height:26px;background:" + color + ";border:3px solid #fff;border-radius:50% 50% 50% 0;transform:rotate(-45deg);box-shadow:0 2px 6px rgba(0,0,0,0.45);\"></div>",
+    iconSize: new Array(26, 26), iconAnchor: new Array(13, 26), popupAnchor: new Array(0, -26)
+  });
+}
+function closePhotoZoom() { const m = document.getElementById("photo-zoom-modal"); if (m) m.classList.remove("open"); }
+function cancelEditOrHome() { showScreen("home"); }
+async function endTrip(id) {
+  const t = (await dbGetAll("trips")).find(x => x.id === id);
+  if (t && confirm("この釣行を終了しますか？")) { t.endedAt = new Date().toISOString().slice(0, 16); await dbPut("trips", t); await renderHome(); }
+}
+function openPinPickerMap(target) {
+  pendingMapTarget = target; pendingMapName = "";
+  const sInp = document.getElementById("map-place-search-input"); if (sInp) sInp.value = "";
+  const tEl = document.getElementById("confirm-map-title"); if (tEl) tEl.textContent = target === "trip" ? "釣行場所の変更（検索・長押しピン）" : "釣れた場所の変更（検索・長押しピン）";
+  const curEl = document.getElementById(target === "trip" ? "trip-coords" : "catch-coords");
+  const parts = (curEl ? curEl.value : "").split(",").map(x => parseFloat(x.trim()));
+  let lat = (parts.length === 2 && !isNaN(parts.at(0))) ? parts.at(0) : 36.170705;
+  let lng = (parts.length === 2 && !isNaN(parts.at(1))) ? parts.at(1) : 139.264728;
+  pendingMapCoords = lat.toFixed(6) + ", " + lng.toFixed(6);
+  const modal = document.getElementById("confirm-map-modal"); if (modal) modal.classList.add("open");
+  setTimeout(() => {
+    const box = document.getElementById("confirm-map-box"); if (!box) return;
+    if (pickerLeafletMap) { pickerLeafletMap.remove(); pickerLeafletMap = null; }
+    box.innerHTML = "<div id=\"leaflet-picker-canvas\" style=\"width:100%;height:280px;\"></div>";
+    pickerLeafletMap = L.map("leaflet-picker-canvas").setView(new Array(lat, lng), 14);
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { attribution: "&copy; OpenStreetMap" }).addTo(pickerLeafletMap);
+    pickerMarker = L.marker(new Array(lat, lng), { draggable: true, icon: makeCustomPin("#0284c7") }).addTo(pickerLeafletMap);
+    const movePin = (ll) => { pickerMarker.setLatLng(ll); pendingMapCoords = ll.lat.toFixed(6) + ", " + ll.lng.toFixed(6); };
+    pickerMarker.on("dragend", () => movePin(pickerMarker.getLatLng()));
+    pickerLeafletMap.on("contextmenu", (e) => movePin(e.latlng));
+    let startPt = null;
+    pickerLeafletMap.on("mousedown touchstart", (e) => { startPt = e.containerPoint; clearTimeout(longPressTimer); longPressTimer = setTimeout(() => { movePin(e.latlng); if (navigator.vibrate) navigator.vibrate(30); }, 450); });
+    pickerLeafletMap.on("mousemove touchmove", (e) => { if (startPt && e.containerPoint && startPt.distanceTo(e.containerPoint) > 10) clearTimeout(longPressTimer); });
+    pickerLeafletMap.on("mouseup touchend dragstart zoomstart", () => clearTimeout(longPressTimer));
+    setTimeout(() => { if (pickerLeafletMap) pickerLeafletMap.invalidateSize(true); }, 150);
+    setTimeout(() => { if (pickerLeafletMap) pickerLeafletMap.invalidateSize(true); }, 450);
+  }, 150);
+}
+async function searchPlaceOnPickerMap() {
+  const q = document.getElementById("map-place-search-input").value.trim(); if (!q) return;
+  const desc = document.getElementById("confirm-map-desc"); if (desc) desc.textContent = "「" + q + "」を検索中...";
+  try {
+    const host = new Array("nominatim", "openstreetmap", "org").join(".");
+    const res = await fetch("https://" + host + "/search?format=json&limit=1&countrycodes=jp&q=" + encodeURIComponent(q));
+    const list = await res.json();
+    if (list && list.length) {
+      const lat = parseFloat(list.at(0).lat), lng = parseFloat(list.at(0).lon);
+      pendingMapCoords = lat.toFixed(6) + ", " + lng.toFixed(6); pendingMapName = q;
+      if (pickerLeafletMap && pickerMarker) { pickerLeafletMap.setView(new Array(lat, lng), 14); pickerMarker.setLatLng(new Array(lat, lng)); pickerLeafletMap.invalidateSize(true); }
+      if (desc) desc.innerHTML = "📍 <strong>" + q + "</strong> に移動しました（微調整は長押し）";
+    } else if (desc) desc.textContent = "見つかりませんでした";
+  } catch (e) { if (desc) desc.textContent = "検索失敗"; }
+}
+function closeConfirmMapModal() { clearTimeout(longPressTimer); const m = document.getElementById("confirm-map-modal"); if (m) m.classList.remove("open"); }
+async function approveConfirmedMap() {
+  closeConfirmMapModal();
+  if (pendingMapTarget === "trip") {
+    document.getElementById("trip-coords").value = pendingMapCoords;
+    if (pendingMapName && !document.getElementById("trip-place").value.trim()) document.getElementById("trip-place").value = pendingMapName;
+    const st = document.getElementById("geo-status"); if (st) st.textContent = "✅ 釣行場所を変更しました（気象データ更新中...）";
+    await fetchWeatherForDateAndCoords();
+  } else if (pendingMapTarget === "catch") {
+    document.getElementById("catch-coords").value = pendingMapCoords;
+    const cst = document.getElementById("catch-geo-status"); if (cst) cst.textContent = "✅ 釣れた場所を変更しました！";
+  }
+}
+
+
+async function openCatchForm(tripId, editCatchId) {
+  await showScreen("catch");
+  if (document.getElementById("catch-trip-id")) document.getElementById("catch-trip-id").value = tripId || "";
+  if (document.getElementById("edit-catch-id")) document.getElementById("edit-catch-id").value = editCatchId || "";
+  const lures = await dbGetMeta("lures") || new Array();
+  const lSel = document.getElementById("catch-lure-select");
+  if (lSel) lSel.innerHTML = "<option value=\"\">-- ルアーを選択 --</option>" + lures.map(l => "<option value=\"" + l.maker + " " + l.name + "\">" + l.maker + " " + l.name + "</option>").join("");
+  if (editCatchId) {
+    const c = (await dbGetAll("catches")).find(x => x.id === editCatchId);
+    if (c) {
+      if (document.getElementById("catch-time")) document.getElementById("catch-time").value = c.caughtAt || "";
+      if (document.getElementById("catch-species")) document.getElementById("catch-species").value = c.species || "";
+      if (document.getElementById("catch-size")) document.getElementById("catch-size").value = c.size || "";
+      if (document.getElementById("catch-weight")) document.getElementById("catch-weight").value = c.weight || "";
+      if (document.getElementById("catch-lure-name")) document.getElementById("catch-lure-name").value = c.lureName || "";
+      if (document.getElementById("catch-coords")) document.getElementById("catch-coords").value = c.coords || "";
+      if (document.getElementById("catch-memo")) document.getElementById("catch-memo").value = c.memo || "";
+      return;
+    }
+  }
+  const now = new Date(); now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+  if (document.getElementById("catch-time")) document.getElementById("catch-time").value = now.toISOString().slice(0, 16);
+  const t = (await dbGetAll("trips")).find(x => x.id === tripId);
+  if (t && document.getElementById("catch-coords")) document.getElementById("catch-coords").value = t.coords || "";
+}
+async function openCatchModalForDate(dateStr) {
+  const trips = (await dbGetAll("trips")).filter(t => (t.startedAt || "").slice(0, 10) === dateStr);
+  const tripId = trips.length > 0 ? trips.at(0).id : ("trip_" + Date.now());
+  if (trips.length === 0) await dbPut("trips", { id: tripId, startedAt: dateStr + "T06:00", endedAt: dateStr + "T18:00", placeName: "記録追加", coords: "", weather: "晴れ", temp: "", wind: "", pressure: "", memo: "" });
+  await openCatchForm(tripId);
+  if (document.getElementById("catch-time")) document.getElementById("catch-time").value = dateStr + "T12:00";
+}
+async function editCatch(catchId) { const c = (await dbGetAll("catches")).find(x => x.id === catchId); if (c) await openCatchForm(c.tripId, c.id); }
+async function saveCatch() {
+  const editId = document.getElementById("edit-catch-id") ? document.getElementById("edit-catch-id").value : "";
+  const tripId = document.getElementById("catch-trip-id") ? document.getElementById("catch-trip-id").value : "";
+  const cObj = { id: editId || ("catch_" + Date.now()), tripId, caughtAt: document.getElementById("catch-time") ? document.getElementById("catch-time").value : "", species: document.getElementById("catch-species") ? document.getElementById("catch-species").value.trim() : "", size: document.getElementById("catch-size") ? document.getElementById("catch-size").value : "", weight: document.getElementById("catch-weight") ? document.getElementById("catch-weight").value : "", lureName: (document.getElementById("catch-lure-name") && document.getElementById("catch-lure-name").value.trim()) || (document.getElementById("catch-lure-select") ? document.getElementById("catch-lure-select").value : ""), coords: document.getElementById("catch-coords") ? document.getElementById("catch-coords").value.trim() : "", memo: document.getElementById("catch-memo") ? document.getElementById("catch-memo").value.trim() : "", fishPhoto: currentPhotoData.fish || null, lurePhoto: currentPhotoData.lure || null };
+  await dbPut("catches", cObj); await showScreen("home");
+}
+
+
+async function changeMonth(d) { calMonth += d; if (calMonth < 0) { calMonth = 11; calYear--; } else if (calMonth > 11) { calMonth = 0; calYear++; } await renderCalendar(); }
+async function toggleWeekStart() { weekStartsMonday = !weekStartsMonday; await dbPut("meta", { key: "calStartMon", value: weekStartsMonday }); await renderCalendar(); }
+function renderLurePhotosPreview() {
+  const list = document.getElementById("lure-photos-list"); if (!list) return;
+  if (!Array.isArray(currentLurePhotos) || currentLurePhotos.length === 0) { list.innerHTML = ""; return; }
+  list.innerHTML = currentLurePhotos.map((src, idx) => "<div style=\"position:relative;flex-shrink:0;\"><img src=\"" + src + "\" style=\"width:68px;height:68px;object-fit:cover;border-radius:10px;border:1px solid var(--border);\"><button type=\"button\" onclick=\"currentLurePhotos.splice(" + idx + ",1);renderLurePhotosPreview()\" style=\"position:absolute;top:-5px;right:-5px;width:20px;height:20px;border-radius:50%;background:#ef4444;color:#fff;border:none;font-size:12px;font-weight:700;cursor:pointer;\">×</button></div>").join("");
+}
+function closeLureAddModal() { const m = document.getElementById("lure-add-modal"); if (m) m.classList.remove("open"); }
+async function switchTackleTab(tab) { currentTackleTab = tab; document.querySelectorAll("[data-tackle-tab]").forEach(el => el.classList.toggle("active", el.dataset.tackleTab === tab)); await renderTackle(); }
+async function renderTackle() {
+  const box = document.getElementById("tackle-list-box"); if (!box) return;
+  const lures = await dbGetMeta("lures") || new Array();
+  if (lures.length === 0) { box.innerHTML = "<div class=\"card\" style=\"text-align:center;color:var(--muted);\">まだ登録がありません</div>"; return; }
+  box.innerHTML = lures.map(l => {
+    const pList = Array.isArray(l.photos) && l.photos.length > 0 ? l.photos : (l.photo ? new Array(l.photo) : new Array());
+    const imgHtml = pList.length > 0 ? "<div style=\"display:flex;gap:4px;overflow-x:auto;max-width:125px;flex-shrink:0;\">" + pList.map(src => "<img src=\"" + src + "\" onclick=\"openPhotoZoom(this.src)\" style=\"width:52px;height:52px;object-fit:cover;border-radius:10px;border:1px solid var(--border);flex-shrink:0;cursor:zoom-in;\">").join("") + "</div>" : "<div style=\"width:52px;height:52px;border-radius:10px;background:#f1f5f9;border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;\">🪝</div>";
+    return "<div class=\"card row-between\" style=\"gap:10px;\"><div style=\"display:flex;align-items:center;gap:10px;min-width:0;flex:1;\">" + imgHtml + "<div style=\"min-width:0;\"><div style=\"font-size:11px;color:var(--primary);font-weight:700;\">" + (l.maker || "") + "</div><div style=\"font-weight:700;font-size:15px;\">" + (l.name || "") + "</div><div style=\"font-size:12px;color:var(--muted);\">" + new Array(l.cat, l.type, l.weight ? l.weight + "g" : "").filter(Boolean).join(" / ") + "</div></div></div><div style=\"display:flex;gap:6px;flex-shrink:0;\"><button type=\"button\" class=\"btn btn-secondary btn-sm\" onclick=\"openLureAddModal('" + l.id + "')\">編集</button><button type=\"button\" class=\"btn btn-secondary btn-sm\" style=\"color:#ef4444;\" onclick=\"deleteLure('" + l.id + "')\">削除</button></div></div>";
+  }).join("");
+}
+async function deleteLure(id) { if (!confirm("削除しますか？")) return; const lures = (await dbGetMeta("lures") || new Array()).filter(x => x.id !== id); await dbPut("meta", { key: "lures", value: lures }); await renderTackle(); }
+function openTackleModal() { const m = document.getElementById("tackle-modal"); if (m) m.classList.add("open"); }
+async function saveTackleItem() { const m = document.getElementById("tackle-modal"); if (m) m.classList.remove("open"); await renderTackle(); }
+function applyTackleSet() {}
+function closeSavedSpotsPicker() { const m = document.getElementById("saved-spots-modal"); if (m) m.classList.remove("open"); }
+function openAlphaPicker() {}
+function closeAlphaPicker() {}
+function quickAddLureFromPicker() { openLureAddModal(); }
+function quickAddMakerFromPicker() {}
+function quickAddMaster() {}
+async function addMaster(key) { const inp = document.getElementById("master-" + key + "-input"); if (!inp || !inp.value.trim()) return; const list = await dbGetMeta(key) || new Array(); if (!list.includes(inp.value.trim())) { list.push(inp.value.trim()); await dbPut("meta", { key, value: list }); } inp.value = ""; alert("追加しました"); }
+async function addMakerMaster() { await addMaster("makers"); }
+async function toggleDirectCamSetting() { const cur = !!(await dbGetMeta("directCamMode")); await dbPut("meta", { key: "directCamMode", value: !cur }); const btn = document.getElementById("dc-toggle-btn"); if (btn) btn.textContent = !cur ? "現在：ON（起動時ダイレクトカメラ）" : "現在：OFF（通常ホーム起動）"; }
+async function exportBackup() { const data = { trips: await dbGetAll("trips"), catches: await dbGetAll("catches"), lures: await dbGetMeta("lures") || new Array(), makers: await dbGetMeta("makers") || new Array() }; const blob = new Blob([JSON.stringify(data)], { type: "application/json" }); const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "fishing_backup_" + new Date().toISOString().slice(0, 10) + ".json"; a.click(); }
+async function importBackup(input) { const file = input.files && input.files.item(0); if (!file) return; const data = JSON.parse(await file.text()); for (const t of (data.trips || new Array())) await dbPut("trips", t); for (const c of (data.catches || new Array())) await dbPut("catches", c); if (data.lures) await dbPut("meta", { key: "lures", value: data.lures }); if (data.makers) await dbPut("meta", { key: "makers", value: data.makers }); alert("復元完了"); await showScreen("home"); }
+
 async function renderHome() {
   const trips = (await dbGetAll('trips')).sort((a, b) => b.startedAt.localeCompare(a.startedAt));
   const catches = (await dbGetAll('catches')).sort((a, b) => b.caughtAt.localeCompare(a.caughtAt));
