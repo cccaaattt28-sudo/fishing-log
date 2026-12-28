@@ -1315,6 +1315,7 @@ const dbDelete = (s, k) => new Promise(r => { const t = db.transaction(s, 'readw
 const dbGetMeta = (k) => new Promise(r => { const q = db.transaction('meta', 'readonly').objectStore('meta').get(k); q.onsuccess = () => r(q.result ? q.result.value : null); });
 
 
+
 async function ensureMasters() {
   if (!(await dbGetMeta('hooks'))) await dbPut('meta', { key: 'hooks', value: DEFAULT_HOOKS });
   if (!(await dbGetMeta('rigs'))) await dbPut('meta', { key: 'rigs', value: DEFAULT_RIGS });
@@ -1371,7 +1372,7 @@ async function renderCalendar() {
   if (!titleEl || !gridEl) return;
   const y = calYear, m = calMonth;
   titleEl.textContent = y + '年 ' + (m + 1) + '月';
-  const startMon = !!(await dbGetMeta('calStartMon'));
+  const startMon = !!weekStartsMonday;
   const btnEl = document.getElementById('cal-start-btn');
   if (btnEl) btnEl.textContent = startMon ? '月曜始まり' : '日曜始まり';
   const headers = startMon ? ['月','火','水','木','金','土','日'] : ['日','月','火','水','木','金','土'];
@@ -1398,16 +1399,16 @@ async function renderCalendar() {
     const hasCatch = catchDays.has(ds);
     const hasTrip = tripDays.has(ds);
     const bg = hasCatch ? '#dcfce7' : (hasTrip ? '#dbeafe' : '#f8fafc');
-    const bd = ds === todayStr ? '2px solid #0f766e' : (ds === selectedCalDate ? '2px solid #0284c7' : '1px solid var(--border)');
-    html += `<button type="button" onclick="selectedCalDate='${ds}';openDayDetail('${ds}')" style="height:44px;border-radius:8px;background:${bg};border:${bd};font-weight:700;font-size:14px;cursor:pointer;">${d}</button>`;
+    const bd = ds === todayStr ? '2px solid #0f766e' : (ds === selectedDetailDate ? '2px solid #0284c7' : '1px solid var(--border)');
+    html += `<button type="button" onclick="selectedDetailDate='${ds}';openDayDetail('${ds}')" style="height:44px;border-radius:8px;background:${bg};border:${bd};font-weight:700;font-size:14px;cursor:pointer;">${d}</button>`;
   }
   gridEl.innerHTML = html;
-  if (selectedCalDate && typeof renderDayDetail === 'function') await openDayDetail(selectedCalDate);
+  if (selectedDetailDate && typeof renderDayDetail === 'function') await openDayDetail(selectedDetailDate);
 }
 
 
 async function openDayDetail(dateStr) {
-  selectedCalDate = dateStr;
+  selectedDetailDate = dateStr;
   const box = document.getElementById('cal-day-detail');
   if (!box) return;
   const trips = (await dbGetAll('trips')).filter(t => (t.startedAt || '').slice(0, 10) === dateStr);
@@ -1440,7 +1441,7 @@ async function openDayFromMap(dateStr, tripId) {
     if (t) targetDate = (t.startedAt || '').slice(0, 10);
   }
   if (!targetDate) return;
-  selectedCalDate = targetDate;
+  selectedDetailDate = targetDate;
   await showScreen('calendar');
   await openDayDetail(targetDate);
 }
