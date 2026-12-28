@@ -1321,6 +1321,27 @@ async function ensureMasters() {
   if (!(await dbGetMeta('makers'))) await dbPut('meta', { key: 'makers', value: DEFAULT_MAKERS });
 }
 
+
+async function showScreen(name) {
+  document.querySelectorAll('.screen').forEach(el => el.classList.remove('active'));
+  const target = document.getElementById('scr-' + name);
+  if (target) target.classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(el => {
+    el.classList.toggle('active', el.dataset.screen === name);
+  });
+  if (name === 'home' && typeof renderHome === 'function') await renderHome();
+  if (name === 'calendar' && typeof renderCalendar === 'function') await renderCalendar();
+  if (name === 'map' && typeof renderGlobalMap === 'function') await renderGlobalMap();
+  if (name === 'tackle') {
+    if (typeof renderTackle === 'function') await renderTackle();
+    else if (typeof renderTackleList === 'function') await renderTackleList();
+  }
+  if (name === 'settings') {
+    if (typeof renderSettings === 'function') await renderSettings();
+    else if (typeof renderSettingsScreen === 'function') await renderSettingsScreen();
+  }
+}
+
 async function renderHome() {
   const trips = (await dbGetAll('trips')).sort((a, b) => b.startedAt.localeCompare(a.startedAt));
   const catches = (await dbGetAll('catches')).sort((a, b) => b.caughtAt.localeCompare(a.caughtAt));
