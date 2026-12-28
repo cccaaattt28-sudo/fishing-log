@@ -1314,6 +1314,7 @@ const dbPut = (s, v) => new Promise(r => { const t = db.transaction(s, 'readwrit
 const dbDelete = (s, k) => new Promise(r => { const t = db.transaction(s, 'readwrite'); t.objectStore(s).delete(k); t.oncomplete = () => r(); });
 const dbGetMeta = (k) => new Promise(r => { const q = db.transaction('meta', 'readonly').objectStore('meta').get(k); q.onsuccess = () => r(q.result ? q.result.value : null); });
 
+
 async function ensureMasters() {
   if (!(await dbGetMeta('hooks'))) await dbPut('meta', { key: 'hooks', value: DEFAULT_HOOKS });
   if (!(await dbGetMeta('rigs'))) await dbPut('meta', { key: 'rigs', value: DEFAULT_RIGS });
