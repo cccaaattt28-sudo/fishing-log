@@ -135,14 +135,6 @@
   </style>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script>
-window.onerror = function(msg, url, line) {
-  alert("ERR: " + msg + " (line:" + line + ")");
-};
-window.onunhandledrejection = function(e) {
-  alert("PROMISE_ERR: " + (e.reason && e.reason.message ? e.reason.message : e.reason));
-};
-</script>
 </head>
 <body>
   <div id="direct-cam-overlay" onclick="if(event.target.id==='direct-cam-overlay' || event.target.closest('#dc-instant-box')) { localStorage.setItem('dc_ts', String(Date.now())); document.getElementById('direct-cam-input').click(); }">
@@ -1372,7 +1364,6 @@ async function renderHome() {
     : rec.map(c => `<div class="card row-between" style="cursor:pointer;" onclick="openDayDetail('${c.caughtAt.slice(0,10)}')"><div style="display:flex;gap:10px;align-items:center;">${c.fishPhoto ? `<img class="thumb" src="${c.fishPhoto}">` : `<div class="thumb" style="display:flex;align-items:center;justify-content:center;">🐟</div>`}<div><div style="font-weight:700;font-size:15px;">${c.species || '魚種未入力'} ${c.lengthCm ? c.lengthCm + 'cm' : ''}</div><div style="font-size:12px;color:var(--muted);">${c.caughtAt.replace('T',' ')}</div><div style="font-size:12px;color:var(--primary);">${c.lureSnapshot || c.rigName || ''}</div></div></div><span style="color:var(--muted);">▶</span></div>`).join('');
 }
 
-async 
 
 async function renderCalendar() {
   const titleEl = document.getElementById('cal-month-title');
