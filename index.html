@@ -1298,23 +1298,56 @@ const DEFAULT_SPECIES = ['ブラックバス', 'スモールマウスバス', '�
 const DEFAULT_MAKERS = ['ボトムアップ', 'OSP', 'ジャッカル', 'レイドジャパン', 'デプス', 'エバーグリーン', 'メガバス', 'ゲーリーヤマモト', 'ノリーズ', 'イマカツ', 'シマノ', 'ダイワ', '一誠（issei）', 'ケイテック', 'ディスタイル', 'ガンクラフト', 'ティムコ', 'ラッキークラフト', 'デュオ', 'アイマ', 'ブルーブルー', 'コアマン', 'ヤマリア', 'スミス', 'ジップベイツ', 'タックルハウス'];
 
 function initDB() {
+  if (db) return Promise.resolve(db);
   return new Promise((res, rej) => {
     const req = indexedDB.open(DB_NAME, DB_VER);
     req.onupgradeneeded = (e) => {
       const d = e.target.result;
-      new Array('trips', 'catches', 'tackle').forEach(s => { if (!d.objectStoreNames.contains(s)) d.createObjectStore(s, { keyPath: 'id' }); });
+      ['trips', 'catches'].forEach(st => { if (!d.objectStoreNames.contains(st)) d.createObjectStore(st, { keyPath: 'id' }); });
       if (!d.objectStoreNames.contains('meta')) d.createObjectStore('meta', { keyPath: 'key' });
     };
     req.onsuccess = (e) => { db = e.target.result; res(db); };
-    req.onerror = (e) => rej(e);
+    req.onerror = (e) => rej(e.target.error);
   });
 }
-const dbGetAll = (s) => new Promise(r => { const q = db.transaction(s, 'readonly').objectStore(s).getAll(); q.onsuccess = () => r(q.result || new Array()); });
-const dbPut = (s, v) => new Promise(r => { const t = db.transaction(s, 'readwrite'); t.objectStore(s).put(v); t.oncomplete = () => r(); });
-const dbDelete = (s, k) => new Promise(r => { const t = db.transaction(s, 'readwrite'); t.objectStore(s).delete(k); t.oncomplete = () => r(); });
-const dbGetMeta = (k) => new Promise(r => { const q = db.transaction('meta', 'readonly').objectStore('meta').get(k); q.onsuccess = () => r(q.result ? q.result.value : null); });
 
 
+async function dbGetAll(store) {
+  if (!db) await initDB();
+  return new Promise((res, rej) => {
+    const tx = db.transaction(store, 'readonly');
+    const req = tx.objectStore(store).getAll();
+    req.onsuccess = () => res(req.result || []);
+    req.onerror = () => rej(req.error);
+  });
+}
+async function dbPut(store, obj) {
+  if (!db) await initDB();
+  return new Promise((res, rej) => {
+    const tx = db.transaction(store, 'readwrite');
+    const req = tx.objectStore(store).put(obj);
+    req.onsuccess = () => res(req.result);
+    req.onerror = () => rej(req.error);
+  });
+}
+async function dbDelete(store, key) {
+  if (!db) await initDB();
+  return new Promise((res, rej) => {
+    const tx = db.transaction(store, 'readwrite');
+    const req = tx.objectStore(store).delete(key);
+    req.onsuccess = () => res();
+    req.onerror = () => rej(req.error);
+  });
+}
+async function dbGetMeta(key) {
+  if (!db) await initDB();
+  return new Promise((res) => {
+    const tx = db.transaction('meta', 'readonly');
+    const req = tx.objectStore('meta').get(key);
+    req.onsuccess = () => res(req.result ? req.result.value : null);
+    req.onerror = () => res(null);
+  });
+}
 
 async function ensureMasters() {
   if (!(await dbGetMeta('hooks'))) await dbPut('meta', { key: 'hooks', value: DEFAULT_HOOKS });
