@@ -1372,6 +1372,8 @@ async function showScreen(name) {
     else if (typeof renderTackleList === 'function') await renderTackleList();
   }
   if (name === 'settings') {
+    const dcNow = (await dbGetMeta('directCamMode')) === true;
+    if (typeof updateDirectCamBtnStyle === 'function') updateDirectCamBtnStyle(dcNow);
     if (typeof renderSettings === 'function') await renderSettings();
     else if (typeof renderSettingsScreen === 'function') await renderSettingsScreen();
   }
