@@ -1496,6 +1496,70 @@ async function saveTrip() {
   await showScreen('home');
 }
 
+
+async function readExifData(file) {
+  return new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      try {
+        const view = new DataView(e.target.result);
+        if (view.getUint16(0, false) !== 0xFFD8) return resolve({});
+        let offset = 2, length = view.byteLength;
+        while (offset < length) {
+          const marker = view.getUint16(offset, false); offset += 2;
+          if (marker === 0xFFE1) {
+            if (view.getUint32(offset += 2, false) !== 0x45786966) return resolve({});
+            const little = view.getUint16(offset += 6, false) === 0x4949;
+            const tiffStart = offset;
+            offset += view.getUint32(offset + 4, little);
+            const tags = view.getUint16(offset, little); offset += 2;
+            let dateStr = null, gpsOffset = null;
+            for (let i = 0; i < tags; i++) {
+              const tag = view.getUint16(offset + (i * 12), little);
+              if (tag === 0x8769) {
+                const subOff = view.getUint32(offset + (i * 12) + 8, little) + tiffStart;
+                const subTags = view.getUint16(subOff, little);
+                for (let j = 0; j < subTags; j++) {
+                  if (view.getUint16(subOff + 2 + (j * 12), little) === 0x9003) {
+                    const strOff = view.getUint32(subOff + 2 + (j * 12) + 8, little) + tiffStart;
+                    let raw = "";
+                    for (let k = 0; k < 19; k++) raw += String.fromCharCode(view.getUint8(strOff + k));
+                    const parts = raw.split(" ");
+                    if (parts.length === 2) dateStr = parts.at(0).replace(/:/g, "-") + "T" + parts.at(1).slice(0, 5);
+                  }
+                }
+              } else if (tag === 0x8825) { gpsOffset = view.getUint32(offset + (i * 12) + 8, little) + tiffStart; }
+            }
+            let coordsStr = null;
+            if (gpsOffset) {
+              const gTags = view.getUint16(gpsOffset, little);
+              let latRef = "N", lonRef = "E", latArr = null, lonArr = null;
+              for (let i = 0; i < gTags; i++) {
+                const gTag = view.getUint16(gpsOffset + 2 + (i * 12), little);
+                const valOff = view.getUint32(gpsOffset + 2 + (i * 12) + 8, little) + tiffStart;
+                if (gTag === 1) latRef = String.fromCharCode(view.getUint8(gpsOffset + 2 + (i * 12) + 8));
+                if (gTag === 3) lonRef = String.fromCharCode(view.getUint8(gpsOffset + 2 + (i * 12) + 8));
+                if (gTag === 2) latArr = new Array(0,1,2).map(n => view.getUint32(valOff + n*8, little) / view.getUint32(valOff + n*8 + 4, little));
+                if (gTag === 4) lonArr = new Array(0,1,2).map(n => view.getUint32(valOff + n*8, little) / view.getUint32(valOff + n*8 + 4, little));
+              }
+              if (latArr && lonArr) {
+                let lat = latArr.at(0) + latArr.at(1)/60 + latArr.at(2)/3600;
+                let lon = lonArr.at(0) + lonArr.at(1)/60 + lonArr.at(2)/3600;
+                if (latRef === "S") lat = -lat; if (lonRef === "W") lon = -lon;
+                if (!isNaN(lat) && !isNaN(lon)) coordsStr = lat.toFixed(6) + ", " + lon.toFixed(6);
+              }
+            }
+            return resolve({ date: dateStr, coords: coordsStr });
+          } else if ((marker & 0xFF00) !== 0xFF00) break;
+          else offset += view.getUint16(offset, false);
+        }
+        resolve({});
+      } catch (err) { resolve({}); }
+    };
+    reader.readAsArrayBuffer(file.slice(0, 131072));
+  });
+}
+
 async function handleImageUpload(input, type) {
   const files = Array.from(input.files || []);
   if (!files.length) return;
@@ -1692,48 +1756,43 @@ function renderLurePhotosPreview() {
   list.innerHTML = currentLurePhotos.map((src, idx) => "<div style=\"position:relative;flex-shrink:0;\"><img src=\"" + src + "\" style=\"width:68px;height:68px;object-fit:cover;border-radius:10px;border:1px solid var(--border);\"><button type=\"button\" onclick=\"currentLurePhotos.splice(" + idx + ",1);renderLurePhotosPreview()\" style=\"position:absolute;top:-5px;right:-5px;width:20px;height:20px;border-radius:50%;background:#ef4444;color:#fff;border:none;font-size:12px;font-weight:700;cursor:pointer;\">×</button></div>").join("");
 }
 function closeLureAddModal() { const m = document.getElementById("lure-add-modal"); if (m) m.classList.remove("open"); }
-async function switchTackleTab(tab) { currentTackleTab = tab; document.querySelectorAll("[data-tackle-tab]").forEach(el => el.classList.toggle("active", el.dataset.tackleTab === tab)); await renderTackle(); }
-async function renderTackle() {
-  const box = document.getElementById("tackle-list-box"); if (!box) return;
-  const lures = await dbGetMeta("lures") || new Array();
-  if (lures.length === 0) { box.innerHTML = "<div class=\"card\" style=\"text-align:center;color:var(--muted);\">まだ登録がありません</div>"; return; }
-  box.innerHTML = lures.map(l => {
-    const pList = Array.isArray(l.photos) && l.photos.length > 0 ? l.photos : (l.photo ? new Array(l.photo) : new Array());
-    const imgHtml = pList.length > 0 ? "<div style=\"display:flex;gap:4px;overflow-x:auto;max-width:125px;flex-shrink:0;\">" + pList.map(src => "<img src=\"" + src + "\" onclick=\"openPhotoZoom(this.src)\" style=\"width:52px;height:52px;object-fit:cover;border-radius:10px;border:1px solid var(--border);flex-shrink:0;cursor:zoom-in;\">").join("") + "</div>" : "<div style=\"width:52px;height:52px;border-radius:10px;background:#f1f5f9;border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;\">🪝</div>";
-    return "<div class=\"card row-between\" style=\"gap:10px;\"><div style=\"display:flex;align-items:center;gap:10px;min-width:0;flex:1;\">" + imgHtml + "<div style=\"min-width:0;\"><div style=\"font-size:11px;color:var(--primary);font-weight:700;\">" + (l.maker || "") + "</div><div style=\"font-weight:700;font-size:15px;\">" + (l.name || "") + "</div><div style=\"font-size:12px;color:var(--muted);\">" + new Array(l.cat, l.type, l.weight ? l.weight + "g" : "").filter(Boolean).join(" / ") + "</div></div></div><div style=\"display:flex;gap:6px;flex-shrink:0;\"><button type=\"button\" class=\"btn btn-secondary btn-sm\" onclick=\"openLureAddModal('" + l.id + "')\">編集</button><button type=\"button\" class=\"btn btn-secondary btn-sm\" style=\"color:#ef4444;\" onclick=\"deleteLure('" + l.id + "')\">削除</button></div></div>";
-  }).join("");
+async function switchTackleTab(tab, el) {
+  currentTackleTab = tab;
+  document.querySelectorAll("#scr-tackle .tab-btn, [data-tackle-tab]").forEach(b => b.classList.remove("active"));
+  if (el && el.classList) el.classList.add("active");
+  await renderTackle();
 }
+async function renderTackle() {
+  const box = document.getElementById("tackle-list"); if (!box) return;
+  if (currentTackleTab === "lure") {
+    const lures = await dbGetMeta("lures") || new Array();
+    if (lures.length === 0) { box.innerHTML = "<div class=\"card\" style=\"text-align:center;color:var(--muted);\">まだルアーの登録がありません</div>"; return; }
+    box.innerHTML = lures.map(l => {
+      const pList = Array.isArray(l.photos) && l.photos.length > 0 ? l.photos : (l.photo ? new Array(l.photo) : new Array());
+      const imgHtml = pList.length > 0 ? "<div style=\"display:flex;gap:4px;overflow-x:auto;max-width:125px;flex-shrink:0;\">" + pList.map(src => "<img src=\"" + src + "\" onclick=\"openPhotoZoom(this.src)\" style=\"width:52px;height:52px;object-fit:cover;border-radius:10px;border:1px solid var(--border);flex-shrink:0;cursor:zoom-in;\">").join("") + "</div>" : "<div style=\"width:52px;height:52px;border-radius:10px;background:#f1f5f9;border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;\">🪝</div>";
+      return "<div class=\"card row-between\" style=\"gap:10px;\"><div style=\"display:flex;align-items:center;gap:10px;min-width:0;flex:1;\">" + imgHtml + "<div style=\"min-width:0;\"><div style=\"font-size:11px;color:var(--primary);font-weight:700;\">" + (l.maker || "") + "</div><div style=\"font-weight:700;font-size:15px;\">" + (l.name || "") + "</div><div style=\"font-size:12px;color:var(--muted);\">" + new Array(l.cat, l.type, l.weight ? l.weight + "g" : "").filter(Boolean).join(" / ") + "</div></div></div><div style=\"display:flex;gap:6px;flex-shrink:0;\"><button type=\"button\" class=\"btn btn-secondary btn-sm\" onclick=\"openLureAddModal('" + l.id + "')\">編集</button><button type=\"button\" class=\"btn btn-secondary btn-sm\" style=\"color:#ef4444;\" onclick=\"deleteLure('" + l.id + "')\">削除</button></div></div>";
+    }).join("");
+    return;
+  }
+  const items = (await dbGetMeta("tackle_" + currentTackleTab)) || new Array();
+  if (items.length === 0) { box.innerHTML = "<div class=\"card\" style=\"text-align:center;color:var(--muted);\">まだ登録がありません</div>"; return; }
+  box.innerHTML = items.map((it, idx) => "<div class=\"card row-between\"><div><strong>" + (it.name || "") + "</strong><div style=\"font-size:12px;color:var(--muted);\">" + (it.memo || "") + "</div></div><button type=\"button\" class=\"btn btn-secondary btn-sm\" style=\"color:#ef4444;\" onclick=\"deleteTackleSub(" + idx + ")\">削除</button></div>").join("");
+}
+async function deleteTackleSub(idx) { const items = (await dbGetMeta("tackle_" + currentTackleTab)) || new Array(); items.splice(idx, 1); await dbPut("meta", { key: "tackle_" + currentTackleTab, value: items }); await renderTackle(); }
 async function deleteLure(id) { if (!confirm("削除しますか？")) return; const lures = (await dbGetMeta("lures") || new Array()).filter(x => x.id !== id); await dbPut("meta", { key: "lures", value: lures }); await renderTackle(); }
-function openTackleModal() { const m = document.getElementById("tackle-modal"); if (m) m.classList.add("open"); }
-async function saveTackleItem() { const m = document.getElementById("tackle-modal"); if (m) m.classList.remove("open"); await renderTackle(); }
-function applyTackleSet() {}
+function openTackleModal() { if (currentTackleTab === "lure") { openLureAddModal(); return; } const m = document.getElementById("tackle-modal"); if (m) m.classList.add("open"); }
+async function saveTackleItem() {
+  const nm = document.getElementById("tackle-item-name"), mm = document.getElementById("tackle-item-memo");
+  if (nm && nm.value.trim()) { const items = (await dbGetMeta("tackle_" + currentTackleTab)) || new Array(); items.push({ name: nm.value.trim(), memo: mm ? mm.value.trim() : "" }); await dbPut("meta", { key: "tackle_" + currentTackleTab, value: items }); nm.value = ""; if (mm) mm.value = ""; }
+  const m = document.getElementById("tackle-modal"); if (m) m.classList.remove("open"); await renderTackle();
+}
 function closeSavedSpotsPicker() { const m = document.getElementById("saved-spots-modal"); if (m) m.classList.remove("open"); }
 function openAlphaPicker() {}
 function closeAlphaPicker() {}
 function quickAddLureFromPicker() { openLureAddModal(); }
 function quickAddMakerFromPicker() {}
 function quickAddMaster() {}
-async function renderAllMastersUI() {
-  const mapList = new Array(
-    new Array('makers', 'maker-master-list'),
-    new Array('species', 'species-master-list'),
-    new Array('hooks', 'hook-master-list'),
-    new Array('rigs', 'rig-master-list')
-  );
-  for (const pair of mapList) {
-    const key = pair.at(0), elId = pair.at(1);
-    const box = document.getElementById(elId);
-    if (!box) continue;
-    const list = await dbGetMeta(key) || new Array();
-    box.innerHTML = list.map((item, idx) => '<div class="row-between" style="padding:8px 0;border-top:1px solid var(--border);"><span>' + item + '</span><button type="button" class="btn btn-secondary btn-sm" style="color:#ef4444;" onclick="deleteMasterItem(\'' + key + '\', ' + idx + ')">削除</button></div>').join('');
-  }
-}
-async function deleteMasterItem(key, idx) {
-  const list = await dbGetMeta(key) || new Array();
-  list.splice(idx, 1);
-  await dbPut('meta', { key, value: list });
-  await renderAllMastersUI();
-}
+
 async function addMaster(key) {
   const inpMap = { makers: 'new-maker-name', species: 'new-species-name', hooks: 'new-hook-name', rigs: 'new-rig-name' };
   const inp = document.getElementById(inpMap[key] || ('new-' + key + '-name'));
@@ -1748,7 +1807,14 @@ async function addMaster(key) {
 }
 async function addMakerMaster() { await addMaster('makers'); }
 
-async function toggleDirectCamSetting() { const cur = !!(await dbGetMeta("directCamMode")); await dbPut("meta", { key: "directCamMode", value: !cur }); const btn = document.getElementById("dc-toggle-btn"); if (btn) btn.textContent = !cur ? "現在：ON（起動時ダイレクトカメラ）" : "現在：OFF（通常ホーム起動）"; }
+async function toggleDirectCamSetting() {
+  const cur = (await dbGetMeta("directCamMode")) === true;
+  const next = !cur;
+  await dbPut("meta", { key: "directCamMode", value: next });
+  const btn = document.getElementById("direct-cam-toggle-btn");
+  if (btn) btn.textContent = next ? "現在：ON（起動時ダイレクトカメラ）" : "現在：OFF（通常ホーム起動）";
+}
+
 async function exportBackup() { const data = { trips: await dbGetAll("trips"), catches: await dbGetAll("catches"), lures: await dbGetMeta("lures") || new Array(), makers: await dbGetMeta("makers") || new Array() }; const blob = new Blob([JSON.stringify(data)], { type: "application/json" }); const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "fishing_backup_" + new Date().toISOString().slice(0, 10) + ".json"; a.click(); }
 async function importBackup(input) { const file = input.files && input.files.item(0); if (!file) return; const data = JSON.parse(await file.text()); for (const t of (data.trips || new Array())) await dbPut("trips", t); for (const c of (data.catches || new Array())) await dbPut("catches", c); if (data.lures) await dbPut("meta", { key: "lures", value: data.lures }); if (data.makers) await dbPut("meta", { key: "makers", value: data.makers }); alert("復元完了"); await showScreen("home"); }
 
@@ -1816,29 +1882,19 @@ async function renderCalendar() {
 
 async function openDayDetail(dateStr) {
   selectedDetailDate = dateStr;
-  const box = document.getElementById('cal-day-detail');
-  if (!box) return;
-  const trips = (await dbGetAll('trips')).filter(t => (t.startedAt || '').slice(0, 10) === dateStr);
-  const catches = (await dbGetAll('catches')).filter(c => (c.caughtAt || '').slice(0, 10) === dateStr);
-  let html = `<div class="card"><div class="row-between" style="margin-bottom:8px;"><strong>📅 ${dateStr} の記録</strong><button type="button" class="btn btn-primary btn-sm" onclick="openCatchModalForDate('${dateStr}')">＋ 釣果を追加</button></div>`;
-  if (trips.length === 0 && catches.length === 0) {
-    html += '<div style="color:var(--muted);font-size:13px;">この日の記録はありません</div>';
+  let box = document.getElementById("cal-day-detail");
+  if (!box) {
+    const calScr = document.getElementById("scr-calendar");
+    if (calScr) { box = document.createElement("div"); box.id = "cal-day-detail"; box.style.marginTop = "12px"; calScr.appendChild(box); }
   }
-  trips.forEach(t => {
-    html += `<div style="padding:10px 0;border-top:1px solid var(--border);">
-      <div class="row-between"><strong>🎣 ${t.placeName || '名称未設定'}</strong><button type="button" class="btn btn-secondary btn-sm" onclick="openStartTrip('${t.id}')">編集</button></div>
-      <div style="font-size:12px;color:var(--muted);margin-top:4px;">${(t.startedAt || '').replace('T', ' ')} / ${t.weather || ''} ${t.temp ? t.temp + '℃' : ''}</div>
-    </div>`;
-  });
-  catches.forEach(c => {
-    const sz = new Array(c.sizeLength ? c.sizeLength + 'cm' : (c.size ? c.size + 'cm' : ''), c.weight ? c.weight + 'g' : '').filter(Boolean).join(' / ');
-    html += `<div style="padding:10px 0;border-top:1px solid var(--border);">
-      <div class="row-between"><strong>🐟 ${c.species || '魚種未入力'} ${sz}</strong><button type="button" class="btn btn-secondary btn-sm" onclick="editCatch('${c.id}')">編集</button></div>
-      <div style="font-size:12px;color:var(--muted);margin-top:4px;">${c.lureName || ''} (${(c.caughtAt || '').replace('T', ' ')})</div>
-    </div>`;
-  });
-  html += '</div>';
-  box.innerHTML = html;
+  if (!box) return;
+  const trips = (await dbGetAll("trips")).filter(t => (t.startedAt || "").slice(0, 10) === dateStr);
+  const catches = (await dbGetAll("catches")).filter(c => (c.caughtAt || "").slice(0, 10) === dateStr);
+  let html = "<div class=\"card\"><div class=\"row-between\" style=\"margin-bottom:8px;\"><strong>📅 " + dateStr + " の記録</strong><button type=\"button\" class=\"btn btn-primary btn-sm\" onclick=\"openCatchModalForDate('" + dateStr + "')\">＋ 釣果を追加</button></div>";
+  if (trips.length === 0 && catches.length === 0) html += "<div style=\"color:var(--muted);font-size:13px;\">この日の記録はありません</div>";
+  trips.forEach(t => { html += "<div style=\"padding:10px 0;border-top:1px solid var(--border);\"><div class=\"row-between\"><strong>🎣 " + (t.placeName || "名称未設定") + "</strong><button type=\"button\" class=\"btn btn-secondary btn-sm\" onclick=\"openStartTrip('" + t.id + "')\">編集</button></div><div style=\"font-size:12px;color:var(--muted);margin-top:4px;\">" + (t.startedAt || "").replace("T", " ") + " / " + (t.weather || "") + " " + (t.temp ? t.temp + "℃" : "") + "</div></div>"; });
+  catches.forEach(c => { const sz = new Array(c.size ? c.size + "cm" : "", c.weight ? c.weight + "g" : "").filter(Boolean).join(" / "); html += "<div style=\"padding:10px 0;border-top:1px solid var(--border);\"><div class=\"row-between\"><strong>🐟 " + (c.species || "魚種未入力") + " " + sz + "</strong><button type=\"button\" class=\"btn btn-secondary btn-sm\" onclick=\"editCatch('" + c.id + "')\">編集</button></div><div style=\"font-size:12px;color:var(--muted);margin-top:4px;\">" + (c.lureName || "") + " (" + (c.caughtAt || "").replace("T", " ") + ")</div></div>"; });
+  html += "</div>"; box.innerHTML = html;
 }
 
 async function openDayFromMap(dateStr, tripId) {
