@@ -1765,7 +1765,7 @@ async function editCatch(catchId) { const c = (await dbGetAll("catches")).find(x
 async function saveCatch() {
   const editId = document.getElementById("edit-catch-id") ? document.getElementById("edit-catch-id").value : "";
   const tripId = document.getElementById("catch-trip-id") ? document.getElementById("catch-trip-id").value : "";
-  const cObj = { id: editId || ("catch_" + Date.now()), tripId, caughtAt: document.getElementById("catch-time") ? document.getElementById("catch-time").value : "", species: document.getElementById("catch-species") ? document.getElementById("catch-species").value.trim() : "", size: document.getElementById("catch-size") ? document.getElementById("catch-size").value : "", weight: document.getElementById("catch-weight") ? document.getElementById("catch-weight").value : "", lureName: (document.getElementById("catch-lure-name") && document.getElementById("catch-lure-name").value.trim()) || (document.getElementById("catch-lure-select") ? document.getElementById("catch-lure-select").value : ""), coords: document.getElementById("catch-coords") ? document.getElementById("catch-coords").value.trim() : "", memo: document.getElementById("catch-memo") ? document.getElementById("catch-memo").value.trim() : "", fishPhoto: currentPhotoData.fish || null, lurePhoto: currentPhotoData.lure || null };
+  const cObj = { id: editId || ("catch_" + Date.now()), tripId, caughtAt: document.getElementById("catch-time") ? document.getElementById("catch-time").value : "", species: (document.getElementById("catch-species-select") && document.getElementById("catch-species-select").value) || (document.getElementById("catch-species") ? document.getElementById("catch-species").value.trim() : ""), size: document.getElementById("catch-size") ? document.getElementById("catch-size").value : "", weight: document.getElementById("catch-weight") ? document.getElementById("catch-weight").value : "", lureName: selectedCatchLureText || (document.getElementById("catch-lure-name") && document.getElementById("catch-lure-name").value.trim()) || "", coords: document.getElementById("catch-coords") ? document.getElementById("catch-coords").value.trim() : "", memo: document.getElementById("catch-memo") ? document.getElementById("catch-memo").value.trim() : "", fishPhoto: currentPhotoData.fish || null, lurePhoto: currentPhotoData.lure || null };
   await dbPut("catches", cObj); await showScreen("home");
 }
 
@@ -1905,8 +1905,64 @@ async function saveTackleItem() {
   await showScreen("tackle");
 }
 function closeSavedSpotsPicker() { const m = document.getElementById("saved-spots-modal"); if (m) m.classList.remove("open"); }
-function openAlphaPicker() {}
-function closeAlphaPicker() {}
+let selectedMakerFilter = '';
+let selectedCatchLureText = '';
+
+async function openAlphaPicker(mode) {
+  const modal = document.getElementById('alpha-picker-modal');
+  const titleEl = document.getElementById('alpha-picker-title');
+  const listEl = document.getElementById('alpha-picker-list');
+  const tabsEl = document.getElementById('alpha-picker-tabs');
+  if (!modal || !listEl) return;
+  if (tabsEl) tabsEl.style.display = 'none';
+  if (mode === 'maker') {
+    if (titleEl) titleEl.textContent = 'メーカーを選択';
+    const makers = (await dbGetMeta('makers')) || new Array();
+    const lures = (await dbGetMeta('lures')) || new Array();
+    const allMakers = Array.from(new Set(makers.concat(lures.map(l => l.maker).filter(Boolean))));
+    let html = '<button type="button" class="btn btn-secondary" style="width:100%;margin-bottom:8px;justify-content:flex-start;" onclick="selectCatchMaker(\'\')">すべて（絞り込みなし）</button>';
+    html += allMakers.map(m => '<button type="button" class="btn btn-secondary" style="width:100%;margin-bottom:8px;justify-content:flex-start;" onclick="selectCatchMaker(\'' + m.replace(/'/g, "\\'") + '\')">' + m + '</button>').join('');
+    if (allMakers.length === 0) html += '<div style="color:var(--muted);font-size:13px;padding:12px;">メーカーが未登録です</div>';
+    listEl.innerHTML = html;
+  } else {
+    if (titleEl) titleEl.textContent = selectedMakerFilter ? (selectedMakerFilter + ' のルアー') : 'ルアーを選択';
+    let lures = (await dbGetMeta('lures')) || new Array();
+    if (selectedMakerFilter) lures = lures.filter(l => l.maker === selectedMakerFilter);
+    if (lures.length === 0) {
+      listEl.innerHTML = '<div style="color:var(--muted);font-size:13px;padding:12px;text-align:center;">該当するルアーがありません。<br>下の「＋ 新規追加」から登録できます。</div>';
+    } else {
+      listEl.innerHTML = lures.map(l => {
+        const label = (l.maker ? l.maker + ' ' : '') + (l.name || '');
+        const pList = Array.isArray(l.photos) && l.photos.length > 0 ? l.photos : (l.photo ? new Array(l.photo) : new Array());
+        const thumb = pList.length > 0 ? '<img src="' + pList.at(0) + '" style="width:40px;height:40px;object-fit:cover;border-radius:8px;margin-right:10px;flex-shrink:0;">' : '<span style="margin-right:10px;font-size:20px;">🪝</span>';
+        return '<button type="button" class="btn btn-secondary" style="width:100%;margin-bottom:8px;justify-content:flex-start;text-align:left;padding:8px 12px;" onclick="selectCatchLure(\'' + label.replace(/'/g, "\\'") + '\')">' + thumb + '<div><div style="font-weight:700;font-size:14px;">' + (l.name || '') + '</div><div style="font-size:11px;color:var(--muted);">' + new Array(l.maker, l.cat, l.weight ? l.weight + 'g' : '').filter(Boolean).join(' / ') + '</div></div></button>';
+      }).join('');
+    }
+  }
+  modal.classList.add('open');
+}
+
+function closeAlphaPicker() {
+  const modal = document.getElementById('alpha-picker-modal');
+  if (modal) modal.classList.remove('open');
+}
+
+function selectCatchMaker(maker) {
+  selectedMakerFilter = maker;
+  const btn = document.getElementById('catch-maker-btn');
+  if (btn) btn.textContent = maker || 'メーカーを選択（すべて）';
+  closeAlphaPicker();
+}
+
+function selectCatchLure(lureText) {
+  selectedCatchLureText = lureText;
+  const btn = document.getElementById('catch-lure-btn');
+  if (btn) btn.textContent = lureText || 'ルアーを選択してください';
+  const inp = document.getElementById('catch-lure-name');
+  if (inp) inp.value = lureText;
+  closeAlphaPicker();
+}
+
 function quickAddLureFromPicker() { openLureAddModal(); }
 function quickAddMakerFromPicker() {}
 function quickAddMaster() {}
