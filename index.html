@@ -196,7 +196,7 @@
   <section id="scr-catch" class="screen" style="padding-bottom:140px;">
     <div class="card">
       <input type="hidden" id="edit-catch-id">
-      <label class="label">紐づく釣行</label><select id="catch-trip-select"></select>
+      <div style="display:none"><label class="label">紐づく釣行</label><select id="catch-trip-select"></select></div>
       <input type="hidden" id="catch-coords">
       <div style="display:flex;align-items:center;justify-content:space-between;margin:8px 0;">
         <div id="catch-geo-status" style="font-size:12px;color:var(--primary);font-weight:700;"></div>
@@ -1722,10 +1722,17 @@ async function openCatchForm(tripId, editCatchId) {
   const reels = (await dbGetMeta("tackle_reel")) || new Array();
   const lines = (await dbGetMeta("tackle_line")) || new Array();
   const fillSel = (id, arr, ph) => { const el = document.getElementById(id); if (el) el.innerHTML = "<option value=\"\">" + ph + "</option>" + arr.map(x => "<option value=\"" + x.name + "\">" + x.name + "</option>").join(""); };
-  fillSel("catch-tackle-set", sets, "-- セットを選択 --");
-  fillSel("catch-rod", rods, "-- ロッドを選択 --");
-  fillSel("catch-reel", reels, "-- リールを選択 --");
-  fillSel("catch-line", lines, "-- ラインを選択 --");
+  const hooks = (await dbGetMeta("hooks")) || new Array();
+  const rigs = (await dbGetMeta("rigs")) || new Array();
+  const speciesList = (await dbGetMeta("species")) || new Array();
+  const fillStr = (id, arr, ph) => { const el = document.getElementById(id); if (el) el.innerHTML = "<option value=\"\">" + ph + "</option>" + arr.map(x => "<option value=\"" + x + "\">" + x + "</option>").join(""); };
+  fillSel("catch-set-select", sets, "-- セットを選択 --");
+  fillSel("catch-rod-select", rods, "-- ロッドを選択 --");
+  fillSel("catch-reel-select", reels, "-- リールを選択 --");
+  fillSel("catch-line-select", lines, "-- ラインを選択 --");
+  fillStr("catch-hook-select", hooks, "-- フックを選択 --");
+  fillStr("catch-rig-select", rigs, "-- リグを選択 --");
+  fillStr("catch-species-select", speciesList, "-- 魚種を選択 --");
   const lures = await dbGetMeta("lures") || new Array();
   const lSel = document.getElementById("catch-lure-select");
   if (lSel) lSel.innerHTML = "<option value=\"\">-- ルアーを選択 --</option>" + lures.map(l => "<option value=\"" + l.maker + " " + l.name + "\">" + l.maker + " " + l.name + "</option>").join("");
