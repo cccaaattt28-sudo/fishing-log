@@ -1717,6 +1717,15 @@ async function openCatchForm(tripId, editCatchId) {
   await showScreen("catch");
   if (document.getElementById("catch-trip-id")) document.getElementById("catch-trip-id").value = tripId || "";
   if (document.getElementById("edit-catch-id")) document.getElementById("edit-catch-id").value = editCatchId || "";
+    const sets = (await dbGetMeta("tackle_set")) || new Array();
+  const rods = (await dbGetMeta("tackle_rod")) || new Array();
+  const reels = (await dbGetMeta("tackle_reel")) || new Array();
+  const lines = (await dbGetMeta("tackle_line")) || new Array();
+  const fillSel = (id, arr, ph) => { const el = document.getElementById(id); if (el) el.innerHTML = "<option value=\"\">" + ph + "</option>" + arr.map(x => "<option value=\"" + x.name + "\">" + x.name + "</option>").join(""); };
+  fillSel("catch-tackle-set", sets, "-- セットを選択 --");
+  fillSel("catch-rod", rods, "-- ロッドを選択 --");
+  fillSel("catch-reel", reels, "-- リールを選択 --");
+  fillSel("catch-line", lines, "-- ラインを選択 --");
   const lures = await dbGetMeta("lures") || new Array();
   const lSel = document.getElementById("catch-lure-select");
   if (lSel) lSel.innerHTML = "<option value=\"\">-- ルアーを選択 --</option>" + lures.map(l => "<option value=\"" + l.maker + " " + l.name + "\">" + l.maker + " " + l.name + "</option>").join("");
@@ -1782,15 +1791,74 @@ async function renderTackle() {
   }
   const items = (await dbGetMeta("tackle_" + currentTackleTab)) || new Array();
   if (items.length === 0) { box.innerHTML = "<div class=\"card\" style=\"text-align:center;color:var(--muted);\">まだ登録がありません</div>"; return; }
-  box.innerHTML = items.map((it, idx) => "<div class=\"card row-between\"><div><strong>" + (it.name || "") + "</strong><div style=\"font-size:12px;color:var(--muted);\">" + (it.memo || "") + "</div></div><button type=\"button\" class=\"btn btn-secondary btn-sm\" style=\"color:#ef4444;\" onclick=\"deleteTackleSub(" + idx + ")\">削除</button></div>").join("");
+  box.innerHTML = items.map((it, idx) => "<div class=\"card row-between\" style=\"gap:8px;\"><div style=\"min-width:0;flex:1;\"><strong>" + (it.name || "") + "</strong><div style=\"font-size:12px;color:var(--muted);\">" + (it.memo || "") + "</div></div><div style=\"display:flex;gap:6px;flex-shrink:0;\"><button type=\"button\" class=\"btn btn-secondary btn-sm\" onclick=\"openTackleModal(" + idx + ")\">編集</button><button type=\"button\" class=\"btn btn-secondary btn-sm\" style=\"color:#ef4444;\" onclick=\"openTackleModal(" + idx + ")\">編集</button><button type=\"button\" class=\"btn btn-secondary btn-sm\" style=\"color:#ef4444;\" onclick=\"deleteTackleSub(" + idx + ")\">削除</button></div></div>").join("");
 }
 async function deleteTackleSub(idx) { const items = (await dbGetMeta("tackle_" + currentTackleTab)) || new Array(); items.splice(idx, 1); await dbPut("meta", { key: "tackle_" + currentTackleTab, value: items }); await renderTackle(); }
+
+async function openLureAddModal(editId) {
+  currentPhotoData.aiLure = null;
+  currentLurePhotos = new Array();
+  const makers = await dbGetMeta("makers") || new Array();
+  const dl = document.getElementById("maker-datalist");
+  if (dl) dl.innerHTML = makers.map(m => "<option value=\"" + m + "\">").join("");
+  const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
+  const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+  const prev = document.getElementById("ai-lure-preview");
+  if (prev) prev.innerHTML = "📷 ＋ ルアー写真を撮影 / 選択して追加（何枚でも可）";
+  if (editId) {
+    const it = (await dbGetMeta("lures") || new Array()).find(x => x.id === editId);
+    if (it) {
+      setVal("edit-lure-id", it.id); setTxt("lure-modal-title", "ルアーを編集"); setTxt("lure-save-btn", "変更を保存する");
+      currentLurePhotos = Array.isArray(it.photos) ? [...it.photos] : (it.photo ? new Array(it.photo) : new Array());
+      if (typeof renderLurePhotosPreview === "function") renderLurePhotosPreview();
+      setVal("new-lure-maker", it.maker || ""); setVal("new-lure-name", it.name || ""); setVal("new-lure-cat", it.cat || ""); setVal("new-lure-type", it.type || ""); setVal("new-lure-weight", it.weight || "");
+      const m = document.getElementById("lure-add-modal"); if (m) m.classList.add("open");
+      return;
+    }
+  }
+  setVal("edit-lure-id", ""); setTxt("lure-modal-title", "新しいルアーを登録"); setTxt("lure-save-btn", "このルアーを登録する");
+  if (typeof renderLurePhotosPreview === "function") renderLurePhotosPreview();
+  setVal("new-lure-maker", ""); setVal("new-lure-name", ""); setVal("new-lure-cat", ""); setVal("new-lure-type", ""); setVal("new-lure-weight", "");
+  const m = document.getElementById("lure-add-modal"); if (m) m.classList.add("open");
+}
+
+async function saveNewLure() {
+  const maker = document.getElementById("new-lure-maker").value.trim();
+  const name = document.getElementById("new-lure-name").value.trim();
+  if (!maker || !name) return alert("メーカー名とルアー名称は必須です");
+  const makers = await dbGetMeta("makers") || new Array();
+  if (!makers.includes(maker)) { makers.push(maker); await dbPut("meta", { key: "makers", value: makers }); }
+  const photosCopy = Array.isArray(currentLurePhotos) ? [...currentLurePhotos] : new Array();
+  const newItem = {
+    id: "lure_" + Date.now(), maker, name,
+    cat: document.getElementById("new-lure-cat").value,
+    type: document.getElementById("new-lure-type").value,
+    weight: document.getElementById("new-lure-weight").value,
+    photo: photosCopy.at(0) || null,
+    photos: photosCopy
+  };
+  const editEl = document.getElementById("edit-lure-id");
+  const editId = editEl ? editEl.value : "";
+  const lures = await dbGetMeta("lures") || new Array();
+  if (editId) {
+    const idx = lures.findIndex(x => x.id === editId);
+    if (idx !== -1) { newItem.id = editId; lures[idx] = newItem; } else lures.push(newItem);
+  } else lures.push(newItem);
+  await dbPut("meta", { key: "lures", value: lures });
+  closeLureAddModal();
+  await renderTackle();
+}
+
 async function deleteLure(id) { if (!confirm("削除しますか？")) return; const lures = (await dbGetMeta("lures") || new Array()).filter(x => x.id !== id); await dbPut("meta", { key: "lures", value: lures }); await renderTackle(); }
-async function openTackleModal() {
+let editingTackleIdx = -1;
+async function openTackleModal(editIdx) {
   if (currentTackleTab === "lure") {
     if (typeof openLureAddModal === "function") await openLureAddModal();
     return;
   }
+  editingTackleIdx = (typeof editIdx === "number") ? editIdx : -1;
+  const items = (await dbGetMeta("tackle_" + currentTackleTab)) || new Array();
+  const cur = editingTackleIdx >= 0 ? items.at(editingTackleIdx) : null;
   await showScreen("tackle-form");
   const fBox = document.getElementById("tackle-form-fields");
   if (!fBox) return;
@@ -1798,32 +1866,35 @@ async function openTackleModal() {
     const rods = (await dbGetMeta("tackle_rod")) || new Array();
     const reels = (await dbGetMeta("tackle_reel")) || new Array();
     const lines = (await dbGetMeta("tackle_line")) || new Array();
-    const optHtml = (arr, emptyMsg) => arr.length ? arr.map(x => "<option value=\"" + x.name + "\">" + x.name + (x.memo ? " (" + x.memo + ")" : "") + "</option>").join("") : "<option value=\"\">" + emptyMsg + "</option>";
-    fBox.innerHTML = "<label class=\"lbl\">タックルセット名</label><input type=\"text\" id=\"tackle-item-name\" placeholder=\"例: ベイトフィネス / 巻物用\">" +
-      "<label class=\"lbl\" style=\"margin-top:10px;\">ロッドを選択</label><select id=\"tackle-set-rod\"><option value=\"\">-- ロッド未選択 --</option>" + optHtml(rods, "先にロッドタブで登録してください") + "</select>" +
-      "<label class=\"lbl\" style=\"margin-top:10px;\">リールを選択</label><select id=\"tackle-set-reel\"><option value=\"\">-- リール未選択 --</option>" + optHtml(reels, "先にリールタブで登録してください") + "</select>" +
-      "<label class=\"lbl\" style=\"margin-top:10px;\">ラインを選択（任意）</label><select id=\"tackle-set-line\"><option value=\"\">-- ライン未選択 --</option>" + optHtml(lines, "ライン未登録") + "</select>";
+    const optHtml = (arr, sel) => arr.map(x => "<option value=\"" + x.name + "\"" + (x.name === sel ? " selected" : "") + ">" + x.name + (x.memo ? " (" + x.memo + ")" : "") + "</option>").join("");
+    fBox.innerHTML = "<label class=\"lbl\">タックルセット名</label><input type=\"text\" id=\"tackle-item-name\" value=\"" + (cur ? (cur.name || "") : "") + "\" placeholder=\"例: ベイトフィネス / 巻物用\">" +
+      "<label class=\"lbl\" style=\"margin-top:10px;\">ロッドを選択</label><select id=\"tackle-set-rod\"><option value=\"\">-- ロッド未選択 --</option>" + optHtml(rods, cur ? cur.rod : "") + "</select>" +
+      "<label class=\"lbl\" style=\"margin-top:10px;\">リールを選択</label><select id=\"tackle-set-reel\"><option value=\"\">-- リール未選択 --</option>" + optHtml(reels, cur ? cur.reel : "") + "</select>" +
+      "<label class=\"lbl\" style=\"margin-top:10px;\">ラインを選択（任意）</label><select id=\"tackle-set-line\"><option value=\"\">-- ライン未選択 --</option>" + optHtml(lines, cur ? cur.line : "") + "</select>";
     return;
   }
   const labels = { rod: "ロッド名（メーカー・番手）", reel: "リール名（メーカー・番手）", line: "ライン名（種類・号数/lb）" };
-  fBox.innerHTML = "<label class=\"lbl\">" + (labels[currentTackleTab] || "名称") + "</label><input type=\"text\" id=\"tackle-item-name\" placeholder=\"入力してください\"><label class=\"lbl\" style=\"margin-top:10px;\">メモ・仕様</label><input type=\"text\" id=\"tackle-item-memo\" placeholder=\"例: 6.6ft ML / フロロ12lb\">";
+  fBox.innerHTML = "<label class=\"lbl\">" + (labels[currentTackleTab] || "名称") + "</label><input type=\"text\" id=\"tackle-item-name\" value=\"" + (cur ? (cur.name || "") : "") + "\" placeholder=\"入力してください\"><label class=\"lbl\" style=\"margin-top:10px;\">メモ・仕様</label><input type=\"text\" id=\"tackle-item-memo\" value=\"" + (cur ? (cur.memo || "") : "") + "\" placeholder=\"例: 6.6ft ML / フロロ12lb\">";
 }
 async function saveTackleItem() {
   const nm = document.getElementById("tackle-item-name");
   if (nm && nm.value.trim()) {
     const items = (await dbGetMeta("tackle_" + currentTackleTab)) || new Array();
+    let newObj = null;
     if (currentTackleTab === "set") {
       const rVal = document.getElementById("tackle-set-rod") ? document.getElementById("tackle-set-rod").value : "";
       const rlVal = document.getElementById("tackle-set-reel") ? document.getElementById("tackle-set-reel").value : "";
       const lnVal = document.getElementById("tackle-set-line") ? document.getElementById("tackle-set-line").value : "";
-      const summary = new Array(rVal, rlVal, lnVal).filter(Boolean).join(" / ");
-      items.push({ name: nm.value.trim(), memo: summary, rod: rVal, reel: rlVal, line: lnVal });
+      newObj = { name: nm.value.trim(), memo: new Array(rVal, rlVal, lnVal).filter(Boolean).join(" / "), rod: rVal, reel: rlVal, line: lnVal };
     } else {
       const mm = document.getElementById("tackle-item-memo");
-      items.push({ name: nm.value.trim(), memo: mm ? mm.value.trim() : "" });
+      newObj = { name: nm.value.trim(), memo: mm ? mm.value.trim() : "" };
     }
+    if (editingTackleIdx >= 0 && editingTackleIdx < items.length) items[editingTackleIdx] = newObj;
+    else items.push(newObj);
     await dbPut("meta", { key: "tackle_" + currentTackleTab, value: items });
   }
+  editingTackleIdx = -1;
   await showScreen("tackle");
 }
 function closeSavedSpotsPicker() { const m = document.getElementById("saved-spots-modal"); if (m) m.classList.remove("open"); }
