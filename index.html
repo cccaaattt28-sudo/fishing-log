@@ -1358,6 +1358,10 @@ async function ensureMasters() {
 
 
 async function showScreen(name) {
+  const titleMap = { home: "今日の釣り", calendar: "釣行カレンダー", map: "実績マップ", tackle: "マイタックル", settings: "設定・管理", "start-trip": "釣行を記録", "tackle-form": "タックル登録", catch: "釣果を記録" };
+  const hTitle = document.querySelector("header h1, .header-title, #app-title");
+  if (hTitle && titleMap[name]) hTitle.textContent = titleMap[name];
+
   document.querySelectorAll('.screen').forEach(el => el.classList.remove('active'));
   const target = document.getElementById('scr-' + name);
   if (target) target.classList.add('active');
@@ -1782,7 +1786,14 @@ async function renderTackle() {
 }
 async function deleteTackleSub(idx) { const items = (await dbGetMeta("tackle_" + currentTackleTab)) || new Array(); items.splice(idx, 1); await dbPut("meta", { key: "tackle_" + currentTackleTab, value: items }); await renderTackle(); }
 async function deleteLure(id) { if (!confirm("削除しますか？")) return; const lures = (await dbGetMeta("lures") || new Array()).filter(x => x.id !== id); await dbPut("meta", { key: "lures", value: lures }); await renderTackle(); }
-function openTackleModal() { if (currentTackleTab === "lure") { openLureAddModal(); return; } const m = document.getElementById("tackle-modal"); if (m) m.classList.add("open"); }
+async function openTackleModal() {
+  if (currentTackleTab === "lure") { openLureAddModal(); return; }
+  await showScreen("tackle-form");
+  const fBox = document.getElementById("tackle-form-fields");
+  if (!fBox) return;
+  const labels = { set: "タックルセット名", rod: "ロッド名（メーカー・番手）", reel: "リール名（メーカー・番手）", line: "ライン名（種類・号数/lb）" };
+  fBox.innerHTML = "<label class=\"lbl\">" + (labels[currentTackleTab] || "名称") + "</label><input type=\"text\" id=\"tackle-item-name\" placeholder=\"入力してください\"><label class=\"lbl\" style=\"margin-top:10px;\">メモ・仕様</label><input type=\"text\" id=\"tackle-item-memo\" placeholder=\"例: 6.6ft ML / フロロ12lb\">";
+}
 async function saveTackleItem() {
   const nm = document.getElementById("tackle-item-name"), mm = document.getElementById("tackle-item-memo");
   if (nm && nm.value.trim()) { const items = (await dbGetMeta("tackle_" + currentTackleTab)) || new Array(); items.push({ name: nm.value.trim(), memo: mm ? mm.value.trim() : "" }); await dbPut("meta", { key: "tackle_" + currentTackleTab, value: items }); nm.value = ""; if (mm) mm.value = ""; }
@@ -1994,17 +2005,8 @@ async function selectPastPlaceChip(name, coords) {
   const dc = !!(await dbGetMeta('directCamMode'));
   await renderHome();
   if (dc && !active) {
-    const dcRecent = (Date.now() - Number(localStorage.getItem('dc_ts') || 0)) < 25000;
-    if (!dcRecent) {
-      const ov = document.getElementById('direct-cam-overlay');
-      if (ov) {
-        ov.style.display = 'flex';
-        ov.classList.add('open');
-      }
-    } else {
-      localStorage.removeItem('dc_ts');
-      await openStartTrip();
-    }
+    const ov = document.getElementById("direct-cam-overlay");
+    if (ov) { ov.style.display = "flex"; ov.classList.add("open"); }
   }
 })();
 
