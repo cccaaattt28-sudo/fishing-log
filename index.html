@@ -1442,30 +1442,37 @@ async function openStartTrip(editId) {
 
 
 async function fetchWeatherForDateAndCoords() {
-  const coords = (document.getElementById('trip-coords').value || '').split(',').map(x => parseFloat(x.trim()));
-  const dt = document.getElementById('trip-date').value;
+  const coordsEl = document.getElementById('trip-coords');
+  const dtEl = document.getElementById('trip-date');
   const st = document.getElementById('geo-status');
-  if (coords.length !== 2 || isNaN(coords.at(0)) || !dt) return;
+  if (!coordsEl || !dtEl) return;
+  const coords = coordsEl.value.split(',').map(x => parseFloat(x.trim()));
+  const dt = dtEl.value;
+  if (coords.length !== 2 || isNaN(coords.at(0)) || isNaN(coords.at(1)) || !dt) return;
   try {
     const datePart = dt.slice(0, 10);
     const hour = parseInt(dt.slice(11, 13) || '12', 10);
-    const url = `https://open-meteo.com{coords.at(0)}&longitude=${coords.at(1)}&hourly=temperature_2m,weathercode,windspeed_10m,surface_pressure&start_date=${datePart}&end_date=${datePart}&timezone=Asia%2FTokyo`;
+    const todayStr = new Date().toISOString().slice(0, 10);
+    const apiBase = datePart < todayStr ? ('https://' + ['archive-api','open-meteo','com'].join('.') + '/v1/archive') : ('https://' + ['api','open-meteo','com'].join('.') + '/v1/forecast');
+    const url = apiBase + '?latitude=' + coords.at(0) + '&longitude=' + coords.at(1) + '&hourly=temperature_2m,weathercode,windspeed_10m,surface_pressure&start_date=' + datePart + '&end_date=' + datePart + '&timezone=Asia%2FTokyo';
     const res = await fetch(url);
     const data = await res.json();
-    if (data && data.hourly) {
+    if (data && data.hourly && Array.isArray(data.hourly.temperature_2m)) {
       const idx = Math.min(hour, data.hourly.temperature_2m.length - 1);
       const code = data.hourly.weathercode[idx];
       let wText = '晴れ';
       if (code >= 51) wText = '雨';
       else if (code >= 45) wText = '霧';
       else if (code >= 2) wText = '曇り';
-      document.getElementById('trip-weather').value = wText;
-      document.getElementById('trip-temp').value = Math.round(data.hourly.temperature_2m[idx]);
-      document.getElementById('trip-wind').value = Math.round(data.hourly.windspeed_10m[idx] / 3.6);
-      document.getElementById('trip-pressure').value = Math.round(data.hourly.surface_pressure[idx]);
-      if (st) st.textContent = '✅ 現在の気象データを反映しました！';
+      if (document.getElementById('trip-weather')) document.getElementById('trip-weather').value = wText;
+      if (document.getElementById('trip-temp')) document.getElementById('trip-temp').value = Math.round(data.hourly.temperature_2m[idx]);
+      if (document.getElementById('trip-wind')) document.getElementById('trip-wind').value = Math.round(data.hourly.windspeed_10m[idx] / 3.6);
+      if (document.getElementById('trip-pressure')) document.getElementById('trip-pressure').value = Math.round(data.hourly.surface_pressure[idx]);
+      if (st) st.textContent = '✅ 気象データ（' + datePart + '）を自動反映しました！';
     }
-  } catch (e) {}
+  } catch (e) {
+    if (st) st.textContent = '⚠️ 気象データ取得失敗（手動入力可）';
+  }
 }
 
 async function saveTrip() {
@@ -1693,8 +1700,41 @@ function closeAlphaPicker() {}
 function quickAddLureFromPicker() { openLureAddModal(); }
 function quickAddMakerFromPicker() {}
 function quickAddMaster() {}
-async function addMaster(key) { const inp = document.getElementById("master-" + key + "-input"); if (!inp || !inp.value.trim()) return; const list = await dbGetMeta(key) || new Array(); if (!list.includes(inp.value.trim())) { list.push(inp.value.trim()); await dbPut("meta", { key, value: list }); } inp.value = ""; alert("追加しました"); }
-async function addMakerMaster() { await addMaster("makers"); }
+async function renderAllMastersUI() {
+  const mapList = new Array(
+    new Array('makers', 'maker-master-list'),
+    new Array('species', 'species-master-list'),
+    new Array('hooks', 'hook-master-list'),
+    new Array('rigs', 'rig-master-list')
+  );
+  for (const pair of mapList) {
+    const key = pair.at(0), elId = pair.at(1);
+    const box = document.getElementById(elId);
+    if (!box) continue;
+    const list = await dbGetMeta(key) || new Array();
+    box.innerHTML = list.map((item, idx) => '<div class="row-between" style="padding:8px 0;border-top:1px solid var(--border);"><span>' + item + '</span><button type="button" class="btn btn-secondary btn-sm" style="color:#ef4444;" onclick="deleteMasterItem(\'' + key + '\', ' + idx + ')">削除</button></div>').join('');
+  }
+}
+async function deleteMasterItem(key, idx) {
+  const list = await dbGetMeta(key) || new Array();
+  list.splice(idx, 1);
+  await dbPut('meta', { key, value: list });
+  await renderAllMastersUI();
+}
+async function addMaster(key) {
+  const inpMap = { makers: 'new-maker-name', species: 'new-species-name', hooks: 'new-hook-name', rigs: 'new-rig-name' };
+  const inp = document.getElementById(inpMap[key] || ('new-' + key + '-name'));
+  if (!inp || !inp.value.trim()) return;
+  const list = await dbGetMeta(key) || new Array();
+  if (!list.includes(inp.value.trim())) {
+    list.push(inp.value.trim());
+    await dbPut('meta', { key, value: list });
+  }
+  inp.value = '';
+  await renderAllMastersUI();
+}
+async function addMakerMaster() { await addMaster('makers'); }
+
 async function toggleDirectCamSetting() { const cur = !!(await dbGetMeta("directCamMode")); await dbPut("meta", { key: "directCamMode", value: !cur }); const btn = document.getElementById("dc-toggle-btn"); if (btn) btn.textContent = !cur ? "現在：ON（起動時ダイレクトカメラ）" : "現在：OFF（通常ホーム起動）"; }
 async function exportBackup() { const data = { trips: await dbGetAll("trips"), catches: await dbGetAll("catches"), lures: await dbGetMeta("lures") || new Array(), makers: await dbGetMeta("makers") || new Array() }; const blob = new Blob([JSON.stringify(data)], { type: "application/json" }); const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "fishing_backup_" + new Date().toISOString().slice(0, 10) + ".json"; a.click(); }
 async function importBackup(input) { const file = input.files && input.files.item(0); if (!file) return; const data = JSON.parse(await file.text()); for (const t of (data.trips || new Array())) await dbPut("trips", t); for (const c of (data.catches || new Array())) await dbPut("catches", c); if (data.lures) await dbPut("meta", { key: "lures", value: data.lures }); if (data.makers) await dbPut("meta", { key: "makers", value: data.makers }); alert("復元完了"); await showScreen("home"); }
@@ -1721,7 +1761,7 @@ async function renderHome() {
 
 
 async function renderCalendar() {
-  const titleEl = document.getElementById('cal-month-title');
+  const titleEl = document.getElementById('cal-month-label');
   const gridEl = document.getElementById('cal-grid');
   if (!titleEl || !gridEl) return;
   const y = calYear, m = calMonth;
@@ -1801,7 +1841,7 @@ async function openDayFromMap(dateStr, tripId) {
 }
 
 async function renderGlobalMap() {
-  const box = document.getElementById('global-map-box') || document.getElementById('map-container');
+  const box = document.getElementById('global-map');
   if (!box) return;
   if (leafletMap) { leafletMap.remove(); leafletMap = null; }
   box.innerHTML = '<div id="leaflet-global-canvas" style="width:100%;height:380px;"></div>';
