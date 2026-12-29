@@ -1758,7 +1758,7 @@ function renderLurePhotosPreview() {
 function closeLureAddModal() { const m = document.getElementById("lure-add-modal"); if (m) m.classList.remove("open"); }
 async function switchTackleTab(tab, el) {
   currentTackleTab = tab;
-  document.querySelectorAll("#scr-tackle .tab-btn, [data-tackle-tab]").forEach(b => b.classList.remove("active"));
+  if (el && el.parentElement) el.parentElement.querySelectorAll("button").forEach(b => b.classList.remove("active"));
   if (el && el.classList) el.classList.add("active");
   await renderTackle();
 }
@@ -1807,12 +1807,18 @@ async function addMaster(key) {
 }
 async function addMakerMaster() { await addMaster('makers'); }
 
+function updateDirectCamBtnStyle(isOn) {
+  const btn = document.getElementById("direct-cam-toggle-btn");
+  if (!btn) return;
+  btn.textContent = isOn ? "現在：ON（起動時ダイレクトカメラ）" : "現在：OFF（通常ホーム起動）";
+  btn.style.background = isOn ? "var(--primary)" : "#e2e8f0";
+  btn.style.color = isOn ? "#fff" : "var(--text)";
+}
 async function toggleDirectCamSetting() {
   const cur = (await dbGetMeta("directCamMode")) === true;
   const next = !cur;
   await dbPut("meta", { key: "directCamMode", value: next });
-  const btn = document.getElementById("direct-cam-toggle-btn");
-  if (btn) btn.textContent = next ? "現在：ON（起動時ダイレクトカメラ）" : "現在：OFF（通常ホーム起動）";
+  updateDirectCamBtnStyle(next);
 }
 
 async function exportBackup() { const data = { trips: await dbGetAll("trips"), catches: await dbGetAll("catches"), lures: await dbGetMeta("lures") || new Array(), makers: await dbGetMeta("makers") || new Array() }; const blob = new Blob([JSON.stringify(data)], { type: "application/json" }); const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "fishing_backup_" + new Date().toISOString().slice(0, 10) + ".json"; a.click(); }
