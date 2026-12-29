@@ -137,6 +137,18 @@
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 </head>
 <body>
+<div id="debug-err-bar" style="display:none;position:fixed;top:0;left:0;right:0;background:#dc2626;color:#fff;font-size:12px;font-weight:700;padding:8px 12px;z-index:999999;word-break:break-all;"></div>
+<script>
+window.onerror = function(m, u, l) {
+  var b = document.getElementById("debug-err-bar");
+  if (b) { b.style.display = "block"; b.textContent = "ERR: " + m + " (L" + l + ")"; }
+};
+window.onunhandledrejection = function(e) {
+  var b = document.getElementById("debug-err-bar");
+  if (b) { b.style.display = "block"; b.textContent = "ASYNC_ERR: " + (e.reason && e.reason.message ? e.reason.message : e.reason); }
+};
+</script>
+
   <div id="direct-cam-overlay" style="display:none;position:fixed;inset:0;background:rgba(15,23,42,0.94);color:#fff;z-index:9999;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;">
     <button type="button" onclick="closeDirectCam()" style="position:fixed;top:max(18px,env(safe-area-inset-top));right:18px;width:48px;height:48px;border-radius:50%;background:rgba(255,255,255,0.25);color:#fff;border:1px solid rgba(255,255,255,0.5);font-size:24px;font-weight:700;display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:10005;">✕</button>
     <div style="width:100%;max-width:320px;cursor:pointer;" onclick="localStorage.setItem('dc_ts', String(Date.now())); document.getElementById('direct-cam-input').click();">
