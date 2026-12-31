@@ -2060,21 +2060,34 @@ async function renderCalendar() {
 }
 
 
+async function deleteTripFromCal(id, dateStr) {
+  if (!confirm('この釣行記録を削除しますか？（紐づく釣果も削除されます）')) return;
+  await dbDelete('trips', id);
+  for (const c of (await dbGetAll('catches')).filter(x => x.tripId === id)) await dbDelete('catches', c.id);
+  await renderCalendar();
+  await openDayDetail(dateStr);
+}
+async function deleteCatchFromCal(id, dateStr) {
+  if (!confirm('この釣果記録を削除しますか？')) return;
+  await dbDelete('catches', id);
+  await renderCalendar();
+  await openDayDetail(dateStr);
+}
 async function openDayDetail(dateStr) {
   selectedDetailDate = dateStr;
-  let box = document.getElementById("cal-day-detail");
+  let box = document.getElementById('cal-day-detail');
   if (!box) {
-    const calScr = document.getElementById("scr-calendar");
-    if (calScr) { box = document.createElement("div"); box.id = "cal-day-detail"; box.style.marginTop = "12px"; calScr.appendChild(box); }
+    const calScr = document.getElementById('scr-calendar');
+    if (calScr) { box = document.createElement('div'); box.id = 'cal-day-detail'; box.style.marginTop = '12px'; calScr.appendChild(box); }
   }
   if (!box) return;
-  const trips = (await dbGetAll("trips")).filter(t => (t.startedAt || "").slice(0, 10) === dateStr);
-  const catches = (await dbGetAll("catches")).filter(c => (c.caughtAt || "").slice(0, 10) === dateStr);
-  let html = "<div class=\"card\"><div class=\"row-between\" style=\"margin-bottom:8px;\"><strong>📅 " + dateStr + " の記録</strong><button type=\"button\" class=\"btn btn-primary btn-sm\" onclick=\"openCatchModalForDate('" + dateStr + "')\">＋ 釣果を追加</button></div>";
-  if (trips.length === 0 && catches.length === 0) html += "<div style=\"color:var(--muted);font-size:13px;\">この日の記録はありません</div>";
-  trips.forEach(t => { html += "<div style=\"padding:10px 0;border-top:1px solid var(--border);\"><div class=\"row-between\"><strong>🎣 " + (t.placeName || "名称未設定") + "</strong><button type=\"button\" class=\"btn btn-secondary btn-sm\" onclick=\"openStartTrip('" + t.id + "')\">編集</button></div><div style=\"font-size:12px;color:var(--muted);margin-top:4px;\">" + (t.startedAt || "").replace("T", " ") + " / " + (t.weather || "") + " " + (t.temp ? t.temp + "℃" : "") + "</div></div>"; });
-  catches.forEach(c => { const sz = new Array(c.size ? c.size + "cm" : "", c.weight ? c.weight + "g" : "").filter(Boolean).join(" / "); html += "<div style=\"padding:10px 0;border-top:1px solid var(--border);\"><div class=\"row-between\"><strong>🐟 " + (c.species || "魚種未入力") + " " + sz + "</strong><button type=\"button\" class=\"btn btn-secondary btn-sm\" onclick=\"editCatch('" + c.id + "')\">編集</button></div><div style=\"font-size:12px;color:var(--muted);margin-top:4px;\">" + (c.lureName || "") + " (" + (c.caughtAt || "").replace("T", " ") + ")</div></div>"; });
-  html += "</div>"; box.innerHTML = html;
+  const trips = (await dbGetAll('trips')).filter(t => (t.startedAt || '').slice(0, 10) === dateStr);
+  const catches = (await dbGetAll('catches')).filter(c => (c.caughtAt || '').slice(0, 10) === dateStr);
+  let html = `<div class="card"><div class="row-between" style="margin-bottom:8px;"><strong>📅 ${dateStr} の記録</strong><button type="button" class="btn btn-primary btn-sm" onclick="openCatchModalForDate('${dateStr}')">＋ 釣果を追加</button></div>`;
+  if (trips.length === 0 && catches.length === 0) html += '<div style="color:var(--muted);font-size:13px;">この日の記録はありません</div>';
+  trips.forEach(t => { html += `<div style="padding:10px 0;border-top:1px solid var(--border);"><div class="row-between" style="gap:8px;"><strong>🎣 ${t.placeName || '名称未設定'}</strong><div style="display:flex;gap:6px;flex-shrink:0;"><button type="button" class="btn btn-secondary btn-sm" onclick="openStartTrip('${t.id}')">編集</button><button type="button" class="btn btn-secondary btn-sm" style="color:#ef4444;" onclick="deleteTripFromCal('${t.id}','${dateStr}')">削除</button></div></div><div style="font-size:12px;color:var(--muted);margin-top:4px;">${(t.startedAt || '').replace('T', ' ')} / ${t.weather || ''} ${t.temp ? t.temp + '℃' : ''}</div></div>`; });
+  catches.forEach(c => { const sz = [c.size ? c.size + 'cm' : '', c.weight ? c.weight + 'g' : ''].filter(Boolean).join(' / '); html += `<div style="padding:10px 0;border-top:1px solid var(--border);"><div class="row-between" style="gap:8px;"><strong>🐟 ${c.species || '魚種未入力'} ${sz}</strong><div style="display:flex;gap:6px;flex-shrink:0;"><button type="button" class="btn btn-secondary btn-sm" onclick="editCatch('${c.id}')">編集</button><button type="button" class="btn btn-secondary btn-sm" style="color:#ef4444;" onclick="deleteCatchFromCal('${c.id}','${dateStr}')">削除</button></div></div><div style="font-size:12px;color:var(--muted);margin-top:4px;">${c.lureName || ''} (${(c.caughtAt || '').replace('T', ' ')})</div></div>`; });
+  html += '</div>'; box.innerHTML = html;
 }
 
 async function openDayFromMap(dateStr, tripId) {
